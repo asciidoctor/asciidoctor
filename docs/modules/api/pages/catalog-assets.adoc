@@ -19,10 +19,11 @@ The processor always catalogs the following assets, regardless of this setting:
 
 * block or inline anchors (key: `:refs`)
 * footnotes (key: `:footnotes`)
+* index terms (key: `:indexterms`)
 
 Generally speaking, inline elements are not cataloged until conversion.
 Therefore, they're only available after the document has been converted, not after it has been loaded.
-However, inline anchors are an exception.
+However, some inline anchors and index terms are cataloged during parsing.
 
 Inline anchors in paragraphs and list items are cataloged when the document is parsed.
 However, the scan for inline anchors happens before inline passthroughs are processed.
@@ -258,3 +259,55 @@ section: _ci => CI
 ....
 
 An idea of something you can do with the refs table is validate deep xrefs across documents.
+
+=== :indexterms
+
+The `:indexterms` key contains an instance of `Asciidoctor::IndexCatalog`.
+This key is only set at the end of the document header if the basebackend value is `html`.
+
+Index terms are cataloged regardless of whether the `:catalog_assets` option is set or the document contains an index section.
+The catalog is populated as each indexterm macro is discovered, which primarily happens during conversion.
+Terms in section titles and interpolated block attributes may be registered earlier, while the document is parsed.
+
+[,ruby]
+----
+source = <<~'END'
+= Animals
+
+The ((tiger)) is the largest of the ((cat &> big cats)) species.
+The ((big cats)) species includes the ((cougar)).
+END
+
+doc = Asciidoctor.load source, safe: :safe
+doc.convert
+index_catalog = doc.catalog[:indexterms]
+index_catalog.categories.each do |category|
+  puts "#{category.name}: #{category.terms.map(&:name).join ', '}"
+end
+----
+
+This example prints:
+
+[.output]
+....
+B: big cats
+C: cat, cougar
+T: tiger
+....
+
+The index catalog provides numerous methods for accessing the categorized index terms:
+
+`categories`:: Returns sorted `IndexTermCategory` objects, each with a `name` and sorted primary `terms`.
+`find_category name`:: Finds a category by its character, or returns `nil`.
+`find_primary_term name`:: Finds a primary term by its text-only name, or returns `nil`.
+`link_associations`:: Links `see` and `see-also` associations to primary terms.
+This method should be used prior to generating an index.
+Unresolved names are represented by `UnresolvedIndexTerm` objects.
+`empty?`:: Reports whether the catalog contains any categories.
+
+Each `IndexTerm` exposes its `name`, sorted `terms`, and destinations through `dests` or `dests_by_section`.
+Each `IndexDestination` provides a generated `id` and a parent `section` (which resolves to the document for a term outside of any section).
+After `link_associations` is called, `see` exposes a single associated term and `see_also` exposes a sorted array of associated terms, or `nil` when absent.
+
+The HTML converter emits an anchor for each index term even if no index section is present.
+This allows API consumers to generate an index separately using the index catalog.
