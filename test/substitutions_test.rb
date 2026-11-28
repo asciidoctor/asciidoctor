@@ -1426,6 +1426,20 @@ context 'Substitutions' do
       end
     end
 
+    test 'text formatting on index term is preserved in DocBook output' do
+      inputs = [
+        'The ((_tiger_)) (Panthera tigris) is the largest cat species.',
+        'The indexterm2:[_tiger_] (Panthera tigris) is the largest cat species.',
+        'The (((_tiger_)))_tiger_ (Panthera tigris) is the largest cat species.',
+        'The indexterm:[_tiger_]_tiger_ (Panthera tigris) is the largest cat species.',
+      ]
+      expected = %(<simpara>The <indexterm>\n<primary><emphasis>tiger</emphasis></primary>\n</indexterm><emphasis>tiger</emphasis> (Panthera tigris) is the largest cat species.</simpara>)
+      inputs.each do |input|
+        output = convert_string_to_embedded input, backend: :docbook
+        assert_equal expected, output
+      end
+    end
+
     test 'registers multiple index term macros' do
       sentence = "The tiger (Panthera tigris) is the largest cat species."
       macros = "(((Tigers)))\n(((Animals,Cats)))"
