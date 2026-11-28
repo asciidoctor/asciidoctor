@@ -69,8 +69,7 @@ Let's explore it.
 Assets which have been cataloged are available from the `catalog` property on the document model (i.e., the parsed document).
 The catalog is a Ruby hash.
 The keys are the asset families (e.g., `:links`, `:images`, etc).
-The value of each key is an array of assets.
-The asset object varies by family.
+The value depends on the asset family: an array, a map, or a specialized catalog object.
 
 Let's look at an example of how to access links, images, and refs from the asset catalog.
 
