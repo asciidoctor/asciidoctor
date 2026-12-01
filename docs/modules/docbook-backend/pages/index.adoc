@@ -105,7 +105,7 @@ If you're using a Linux distribution, the *xmlto* package might be an option for
 https://pagure.io/xmlto[xmlto] is a simple shell script for converting XML files to various formats using the DocBook toolchain.
 Among those formats supported is DocBook as an input format and PDF as an output format.
 
-To install xmlto, look for the package by the same name and use your package manager to install it (e.g., `dnf install xmlto fop` or `apt-get install xmlto fop`).
+To install xmlto, look for the package by the same name and use your package manager to install it (e.g., `dnf install xmlto fop`, `apt-get install xmlto fop`, or `zypper install xmlto xmlgraphics-fop`).
 Once you have installed the package, you can use it to generate PDF from DocBook with Apache FOP as follows:
 
  $ xmlto --skip-validation --with-fop pdf doc.xml
