@@ -40,6 +40,17 @@ To install the package, open a terminal and type:
 
 include::partial$success.adoc[]
 
+[#zypper]
+== zypper (SLES/openSUSE)
+
+On SLES and openSUSE, use the zypper package manager to install Asciidoctor.
+The `rubygem(asciidoctor)` capability selects the gem package built for the Ruby version the distribution ships.
+To install the package, open a terminal and type:
+
+ $ sudo zypper install -y 'rubygem(asciidoctor)'
+
+include::partial$success.adoc[]
+
 [#apk]
 == apk (Alpine Linux)
 
@@ -81,6 +92,13 @@ On Fedora and other RPM-based distributions, you can update the package using:
 
  $ sudo dnf update -y asciidoctor
 
+[#upgrade-zypper]
+=== zypper (SLES/openSUSE)
+
+On SLES and openSUSE, update the Asciidoctor package using:
+
+ $ sudo zypper update -y 'rubygem(asciidoctor)'
+
 [#upgrade-apk]
 === apk (Alpine Linux)
 
@@ -107,6 +125,13 @@ On Debian and Debian-based distributions, uninstall the Asciidoctor package usin
 On Fedora and other RPM-based distributions, you can uninstall the package using:
 
  $ sudo dnf remove -y asciidoctor
+
+[#uninstall-zypper]
+=== zypper (SLES/openSUSE)
+
+On SLES and openSUSE, uninstall the Asciidoctor package using:
+
+ $ sudo zypper remove -y 'rubygem(asciidoctor)'
 
 [#uninstall-apk]
 === apk (Alpine Linux)

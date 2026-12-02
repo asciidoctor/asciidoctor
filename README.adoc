@@ -194,6 +194,12 @@ To install the package, open a terminal and type:
 
  $ sudo dnf install -y asciidoctor
 
+==== zypper (SLES/openSUSE)
+
+To install the gem on SLES and openSUSE, open a terminal and type:
+
+ $ sudo zypper install -y 'rubygem(asciidoctor)'
+
 === macOS
 
 ==== Homebrew
@@ -299,6 +305,12 @@ To upgrade the gem, use:
 To upgrade the gem, use:
 
  $ sudo dnf update -y asciidoctor
+
+=== zypper (SLES/openSUSE)
+
+To upgrade the gem, use:
+
+ $ sudo zypper update -y 'rubygem(asciidoctor)'
 
 === Homebrew (macOS)
 
