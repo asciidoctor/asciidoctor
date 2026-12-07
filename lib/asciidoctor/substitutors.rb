@@ -1463,12 +1463,8 @@ module Substitutors
     end
   end
 
-  unless RUBY_ENGINE == 'opal'
-    include ::Kernel
-
-    # Internal: Inserts text into a formatted text enclosure; used by xreftext
-    alias sub_placeholder sprintf
-  end
+  # Internal: Inserts text into a formatted text enclosure; used by xreftext
+  define_method :sub_placeholder, (::Kernel.instance_method :sprintf) unless RUBY_ENGINE == 'opal'
 
   # Internal: Parse the attributes that are defined on quoted (aka formatted) text
   #
