@@ -944,6 +944,18 @@ context 'Links' do
     end
   end
 
+  test 'should not put inline markup from unresolved natural xref into reference id' do
+    input = 'See <<Missing^(R)^ Spec Title>> for details.'
+    using_memory_logger do
+      html = convert_string_to_embedded input
+      assert_includes html, 'href="#Missing&#174; Spec Title"'
+      refute_includes html, '#Missing<sup>'
+      docbook = convert_string_to_embedded input, backend: :docbook
+      assert_includes docbook, 'linkend="Missing&#174; Spec Title"'
+      refute_includes docbook, 'linkend="Missing<'
+    end
+  end
+
   test 'should not warn if verbose flag is set and reference is found in compat mode' do
     input = <<~'EOS'
     [[foobar]]

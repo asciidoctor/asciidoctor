@@ -97,6 +97,7 @@ Improvements::
 
 Bug Fixes::
 
+  * Strip inline markup from the reference id of an unresolved natural xref so the id and href stay well-formed (#4921)
   * When skip-front-matter document attribute is set, only skip front matter in primary document, not included content (#3437)
   * When normalizing toclevels, detect part even when book starts with special section (#4814)
   * Add parts at correct level in TOC even when book starts with special section (#2262)

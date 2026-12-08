@@ -825,6 +825,8 @@ module Substitutors
         elsif ((fragment.include? ' ') || fragment.downcase != fragment) && (refid = doc.resolve_id fragment)
           fragment, target = refid, %(##{refid})
         else
+          # NOTE the text has already been through inline substitutions; strip any tags so they don't end up in the id
+          fragment = fragment.gsub XmlSanitizeRx, '' if fragment.include? '<'
           refid, target = fragment, %(##{fragment})
           logger.info %(possible invalid reference: #{refid}) if logger.info?
         end
