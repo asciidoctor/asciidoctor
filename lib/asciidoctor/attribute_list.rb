@@ -111,38 +111,35 @@ class AttributeList
         # example: quote (at eos)
         continue = nil
       # example: quote,
-      elsif (c = @scanner.get_byte) == @delimiter
-        @scanner.unscan
+      elsif (c = @scanner.peek 1) == @delimiter
+        # preserve delimiter
       elsif name
         # example: foo=...
         if c == '='
+          @scanner.get_byte
           skip_blank
-          case (c = @scanner.get_byte)
+          case @scanner.peek 1
           # example: foo="bar" || foo="ba\"zaar" || foo="bar
           when QUOT
-            value = parse_attribute_value c
+            value = parse_attribute_value @scanner.get_byte
           # example: foo='bar' || foo='ba\'zaar' || foo='ba"zaar' || foo='bar
           when APOS
-            value = parse_attribute_value c
+            value = parse_attribute_value @scanner.get_byte
             single_quoted = true unless value.start_with? APOS
-          # example: foo=,
-          when @delimiter
-            value = ''
-            @scanner.unscan
-          # example: foo= (at eos)
-          when nil
+          # example: foo=, or foo= (at eos)
+          when @delimiter, nil
             value = ''
           # example: foo=bar || foo=None
           else
-            return true if (value = c + scan_to_delimiter) == 'None'
+            return true if (value = scan_to_delimiter) == 'None'
           end
         # example: foo bar
         else
-          name += (' ' * skipped) + c + scan_to_delimiter
+          name += (' ' * skipped) + scan_to_delimiter
         end
       # example: =foo= || !foo
       else
-        name = c + scan_to_delimiter
+        name = scan_to_delimiter
       end
     end
 
