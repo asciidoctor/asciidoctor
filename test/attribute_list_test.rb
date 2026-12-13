@@ -142,6 +142,14 @@ context 'AttributeList' do
     assert_equal expected, attributes
   end
 
+  test 'collect named attribute that starts with multibyte character' do
+    attributes = {}
+    line = 'caption=⏻ Tip'
+    expected = { 'caption' => '⏻ Tip' }
+    (Asciidoctor::AttributeList.new line).parse_into attributes
+    assert_equal expected, attributes
+  end
+
   test 'collect named attribute double-quoted' do
     attributes = {}
     line = 'foo="bar"'
