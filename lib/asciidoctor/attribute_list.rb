@@ -134,16 +134,15 @@ class AttributeList
             value = ''
           # example: foo=bar || foo=None
           else
-            value = %(#{c}#{scan_to_delimiter})
-            return true if value == 'None'
+            return true if (value = c + scan_to_delimiter) == 'None'
           end
         # example: foo bar
         else
-          name = %(#{name}#{' ' * skipped}#{c}#{scan_to_delimiter})
+          name += (' ' * skipped) + c + scan_to_delimiter
         end
       # example: =foo= || !foo
       else
-        name = %(#{c}#{scan_to_delimiter})
+        name = c + scan_to_delimiter
       end
     end
 
@@ -153,9 +152,9 @@ class AttributeList
       when 'options', 'opts'
         if value.include? ','
           value = value.delete ' ' if value.include? ' '
-          (value.split ',').each {|opt| @attributes[%(#{opt}-option)] = '' unless opt.empty? }
+          (value.split ',').each {|opt| @attributes[opt + '-option'] = '' unless opt.empty? }
         else
-          @attributes[%(#{value}-option)] = '' unless value.empty?
+          @attributes[value + '-option'] = '' unless value.empty?
         end
       else
         if single_quoted && @block
@@ -191,7 +190,7 @@ class AttributeList
       (value.include? BACKSLASH) ? (value.gsub EscapedQuotes[quote], quote) : value
     # leading quote only
     else
-      %(#{quote}#{scan_to_delimiter})
+      quote + scan_to_delimiter
     end
   end
 
