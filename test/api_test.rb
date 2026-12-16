@@ -1621,6 +1621,24 @@ context 'API' do
       end
     end
 
+    test 'should write output file using docname when :to_dir option is specified' do
+      Dir.mktmpdir do |sample_output_dir|
+        sample_input_path = fixture_path 'sample.adoc'
+        sample_output_path = File.join sample_output_dir, 'out.html'
+        Asciidoctor.convert (File.read sample_input_path), to_dir: sample_output_dir, safe: :unsafe, standalone: true, attributes: { 'docname' => 'out', 'linkcss' => '' }
+        assert_path_exists sample_output_path
+      end
+    end
+
+    test 'should allow docname to be empty when :to_dir option is specified' do
+      Dir.mktmpdir do |sample_output_dir|
+        sample_input_path = fixture_path 'sample.adoc'
+        sample_output_path = File.join sample_output_dir, '.html'
+        Asciidoctor.convert (File.read sample_input_path), to_dir: sample_output_dir, safe: :unsafe, standalone: true, attributes: { 'docname' => '', 'linkcss' => '' }
+        assert_path_exists sample_output_path
+      end
+    end
+
     test 'in_place option is ignored when to_file is specified' do
       sample_input_path = fixture_path 'sample.adoc'
       sample_output_path = fixture_path 'result.html'
