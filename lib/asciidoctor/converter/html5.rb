@@ -1285,7 +1285,7 @@ Your browser does not support the video tag.
     caret = (node.document.attr? 'icons', 'font') ? '&#160;<i class="fa fa-angle-right caret"></i> ' : '&#160;<b class="caret">&#8250;</b> '
     submenu_joiner = %(</b>#{caret}<b class="submenu">)
     menu = node.attr 'menu'
-    if (submenus = node.attr 'submenus').empty?
+    if (submenus = node.attr 'submenus').nil_or_empty?
       if (menuitem = node.attr 'menuitem')
         %(<span class="menuseq"><b class="menu">#{menu}</b>#{caret}<b class="menuitem">#{menuitem}</b></span>)
       else
