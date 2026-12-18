@@ -1379,50 +1379,68 @@ context 'Substitutions' do
     end
 
     test 'a single-line index term macro with a primary term should be registered as an index reference' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
       macros = ['indexterm:[Tigers]', '(((Tigers)))']
       macros.each do |macro|
-        para = block_from_string "#{sentence}#{macro}"
+        para = block_from_string %(#{sentence}#{macro})
         output = para.sub_macros para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['Tigers'], para.document.catalog[:indexterms].first
+        assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+        index_catalog = para.document.catalog[:indexterms]
+        category_t = index_catalog.find_category 'T'
+        refute_nil category_t
+        term_tigers = index_catalog.find_primary_term 'Tigers'
+        refute_nil term_tigers
+        assert_empty term_tigers.terms
+        assert_equal 1, term_tigers.dests.size
+        assert_equal para.document, term_tigers.dests.first.section
       end
     end
 
     test 'a single-line index term macro with primary and secondary terms should be registered as an index reference' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
       macros = ['indexterm:[Big cats, Tigers]', '(((Big cats, Tigers)))']
       macros.each do |macro|
-        para = block_from_string "#{sentence}#{macro}"
+        para = block_from_string %(#{sentence}#{macro})
         output = para.sub_macros para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['Big cats', 'Tigers'], para.document.catalog[:indexterms].first
+        assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+        index_catalog = para.document.catalog[:indexterms]
+        category_b = index_catalog.find_category 'B'
+        refute_nil category_b
+        category_t = index_catalog.find_category 'T'
+        assert_nil category_t
+        term_big_cats = index_catalog.find_primary_term 'Big cats'
+        refute_nil term_big_cats
+        assert_equal 1, term_big_cats.terms.size
+        subterm_tigers = term_big_cats.terms.first
+        assert_equal 'Tigers', subterm_tigers.name
       end
     end
 
     test 'a single-line index term macro with primary, secondary and tertiary terms should be registered as an index reference' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
       macros = ['indexterm:[Big cats,Tigers , Panthera tigris]', '(((Big cats,Tigers , Panthera tigris)))']
       macros.each do |macro|
-        para = block_from_string "#{sentence}#{macro}"
+        para = block_from_string %(#{sentence}#{macro})
         output = para.sub_macros para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['Big cats', 'Tigers', 'Panthera tigris'], para.document.catalog[:indexterms].first
+        assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+        category_b = para.document.catalog[:indexterms].find_category 'B'
+        refute_nil category_b
+        assert_equal 'Big cats', category_b.terms.first.name
+        assert_equal 'Tigers', category_b.terms.first.terms.first.name
+        assert_equal 'Panthera tigris', category_b.terms.first.terms.first.terms.first.name
       end
     end
 
     test 'a multi-line index term macro should be compacted and registered as an index reference' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
-      macros = ["indexterm:[Panthera\ntigris]", "(((Panthera\ntigris)))"]
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
+      macros = [%(indexterm:[Panthera\ntigris]), %((((Panthera\ntigris))))]
       macros.each do |macro|
-        para = block_from_string "#{sentence}#{macro}"
+        para = block_from_string %(#{sentence}#{macro})
         output = para.sub_macros para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['Panthera tigris'], para.document.catalog[:indexterms].first
+        assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+        category_p = para.document.catalog[:indexterms].find_category 'P'
+        refute_nil category_p
+        assert_equal 'Panthera tigris', category_p.terms.first.name
       end
     end
 
@@ -1431,53 +1449,57 @@ context 'Substitutions' do
       doc = document_from_string input, standalone: false
       output = doc.convert
       assert_xpath '//p[text()="National Institute of Science and Technology (((NIST)))"]', output, 1
-      #assert doc.catalog[:indexterms].empty?
+      assert_empty doc.catalog[:indexterms]
     end
 
     test 'should only escape enclosing brackets if concealed index term is preceded by a backslash' do
-      input = %[National Institute of Science and Technology #{BACKSLASH}(((NIST)))]
+      input = %(National Institute of Science and Technology #{BACKSLASH}(((NIST))))
       doc = document_from_string input, standalone: false
       output = doc.convert
-      assert_xpath '//p[text()="National Institute of Science and Technology (NIST)"]', output, 1
-      #term = doc.catalog[:indexterms].first
-      #assert_equal 1, term.size
-      #assert_equal 'NIST', term.first
+      assert_includes output, '<p>National Institute of Science and Technology (<a id="_indexterm_1"></a>NIST)</p>'
+      refute_empty doc.catalog[:indexterms]
+      category_n = doc.catalog[:indexterms].find_category 'N'
+      refute_nil category_n
+      assert_equal 'NIST', category_n.terms.first.name
     end
 
     test 'should not split index terms on commas inside of quoted terms' do
       inputs = []
       inputs.push <<~'EOS'
       Tigers are big, scary cats.
-      indexterm:[Tigers, "[Big\],
+      indexterm:[[Mammals\]]indexterm:[Tigers, "[Big\],
       scary cats"]
       EOS
       inputs.push <<~'EOS'
       Tigers are big, scary cats.
-      (((Tigers, "[Big],
+      ((([Mammals])))(((Tigers, "[Big],
       scary cats")))
       EOS
 
       inputs.each do |input|
         para = block_from_string input
         output = para.sub_macros para.source
-        assert_equal input.lines.first, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #terms = para.document.catalog[:indexterms].first
-        #assert_equal 2, terms.size
-        #assert_equal 'Tigers', terms.first
-        #assert_equal '[Big], scary cats', terms.last
+        assert_equal %(#{input.lines.first}<a id="_indexterm_1"></a><a id="_indexterm_2"></a>), output
+        assert_equal %w(@ T), para.document.catalog[:indexterms].categories.map(&:name)
+        assert_equal '[Mammals]', (para.document.catalog[:indexterms].find_category '@').terms.first.name
+        assert_equal 'Tigers', (para.document.catalog[:indexterms].find_category 'T').terms.first.name
+        assert_equal '[Big], scary cats', (para.document.catalog[:indexterms].find_category 'T').terms.first.terms.first.name
       end
     end
 
-    test 'normal substitutions are performed on an index term macro' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
+    test 'normal substitutions are performed on an index term macro and comparable text is sanitized' do
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
       macros = ['indexterm:[*Tigers*]', '(((*Tigers*)))']
       macros.each do |macro|
-        para = block_from_string "#{sentence}#{macro}"
+        para = block_from_string %(#{sentence}#{macro})
         output = para.apply_subs para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['<strong>Tigers</strong>'], para.document.catalog[:indexterms].first
+        assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+        index_catalog = para.document.catalog[:indexterms]
+        category_t = index_catalog.find_category 'T'
+        refute_nil category_t
+        assert_equal '<strong>Tigers</strong>', category_t.terms.first.name
+        term = index_catalog.find_primary_term 'Tigers'
+        assert_equal 'Tigers', term.name.text
       end
     end
 
@@ -1496,89 +1518,80 @@ context 'Substitutions' do
     end
 
     test 'registers multiple index term macros' do
-      sentence = 'The tiger (Panthera tigris) is the largest cat species.'
-      macros = "(((Tigers)))\n(((Animals,Cats)))"
-      para = block_from_string "#{sentence}\n#{macros}"
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.)
+      macros = %[(((Tigers)))\n(((Animals,Cats)))]
+      para = block_from_string %(#{sentence}\n#{macros})
       output = para.sub_macros para.source
-      assert_equal sentence, output.rstrip
-      #assert_equal 2, para.document.catalog[:indexterms].size
-      #assert_equal ['Tigers'], para.document.catalog[:indexterms][0]
-      #assert_equal ['Animals', 'Cats'], para.document.catalog[:indexterms][1]
+      assert_equal %(#{sentence}\n<a id="_indexterm_1"></a>\n<a id="_indexterm_2"></a>), output.rstrip
+      assert_equal 2, para.document.catalog[:indexterms].categories.size
+      assert_equal 'Tigers', (para.document.catalog[:indexterms].find_category 'T').terms.first.name
+      assert_equal 'Animals', (para.document.catalog[:indexterms].find_category 'A').terms.first.name
+      assert_equal 'Cats', (para.document.catalog[:indexterms].find_category 'A').terms.first.terms.first.name
     end
 
     test 'an index term macro with round bracket syntax may contain round brackets in term' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
       macro = '(((Tiger (Panthera tigris))))'
-      para = block_from_string "#{sentence}#{macro}"
+      para = block_from_string %(#{sentence}#{macro})
       output = para.sub_macros para.source
-      assert_equal sentence, output
-      #assert_equal 1, para.document.catalog[:indexterms].size
-      #assert_equal ['Tiger (Panthera tigris)'], para.document.catalog[:indexterms].first
+      assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+      category_t = para.document.catalog[:indexterms].find_category 'T'
+      refute_nil category_t
+      assert_equal 'Tiger (Panthera tigris)', category_t.terms.first.name
     end
 
     test 'visible shorthand index term macro should not consume trailing round bracket' do
       input = '(text with ((index term)))'
       expected = <<~'EOS'.chop
-      (text with <indexterm>
+      <simpara>(text with <indexterm>
       <primary>index term</primary>
-      </indexterm>index term)
+      </indexterm>index term)</simpara>
       EOS
-      #expected_term = ['index term']
-      para = block_from_string input, backend: :docbook
-      output = para.sub_macros para.source
+      doc = document_from_string input, backend: :docbook
+      output = doc.blocks[0].convert
       assert_equal expected, output
-      #indexterms_table = para.document.catalog[:indexterms]
-      #assert_equal 1, indexterms_table.size
-      #assert_equal expected_term, indexterms_table[0]
+      assert_nil doc.catalog[:indexterms]
     end
 
     test 'visible shorthand index term macro should not consume leading round bracket' do
       input = '(((index term)) for text)'
       expected = <<~'EOS'.chop
-      (<indexterm>
+      <simpara>(<indexterm>
       <primary>index term</primary>
-      </indexterm>index term for text)
+      </indexterm>index term for text)</simpara>
       EOS
-      #expected_term = ['index term']
-      para = block_from_string input, backend: :docbook
-      output = para.sub_macros para.source
+      doc = document_from_string input, backend: :docbook
+      output = doc.blocks[0].convert
       assert_equal expected, output
-      #indexterms_table = para.document.catalog[:indexterms]
-      #assert_equal 1, indexterms_table.size
-      #assert_equal expected_term, indexterms_table[0]
+      assert_nil doc.catalog[:indexterms]
     end
 
     test 'an index term macro with square bracket syntax may contain square brackets in term' do
-      sentence = "The tiger (Panthera tigris) is the largest cat species.\n"
+      sentence = %(The tiger (Panthera tigris) is the largest cat species.\n)
       macro = 'indexterm:[Tiger [Panthera tigris\\]]'
-      para = block_from_string "#{sentence}#{macro}"
+      para = block_from_string %(#{sentence}#{macro})
       output = para.sub_macros para.source
-      assert_equal sentence, output
-      #assert_equal 1, para.document.catalog[:indexterms].size
-      #assert_equal ['Tiger [Panthera tigris]'], para.document.catalog[:indexterms].first
+      assert_equal %(#{sentence}<a id="_indexterm_1"></a>), output
+      assert_equal 'Tiger [Panthera tigris]', para.document.catalog[:indexterms].categories.first.terms.first.name
     end
 
     test 'a single-line index term 2 macro should be registered as an index reference and retain term inline' do
-      sentence = 'The tiger (Panthera tigris) is the largest cat species.'
       macros = ['The indexterm2:[tiger] (Panthera tigris) is the largest cat species.', 'The ((tiger)) (Panthera tigris) is the largest cat species.']
       macros.each do |macro|
         para = block_from_string macro
         output = para.sub_macros para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['tiger'], para.document.catalog[:indexterms].first
+        assert_equal 'The <a id="_indexterm_1"></a>tiger (Panthera tigris) is the largest cat species.', output
+        assert_equal 'tiger', para.document.catalog[:indexterms].categories.first.terms.first.name
       end
     end
 
     test 'a multi-line index term 2 macro should be compacted and registered as an index reference and retain term inline' do
-      sentence = 'The panthera tigris is the largest cat species.'
-      macros = ["The indexterm2:[ panthera\ntigris ] is the largest cat species.", "The (( panthera\ntigris )) is the largest cat species."]
+      macros = [%(The indexterm2:[ panthera\ntigris ] is the largest cat species.), %[The (( panthera\ntigris )) is the largest cat species.]]
       macros.each do |macro|
         para = block_from_string macro
         output = para.sub_macros para.source
-        assert_equal sentence, output
-        #assert_equal 1, para.document.catalog[:indexterms].size
-        #assert_equal ['panthera tigris'], para.document.catalog[:indexterms].first
+        assert_equal 'The <a id="_indexterm_1"></a>panthera tigris is the largest cat species.', output
+        assert_equal 'panthera tigris', para.document.catalog[:indexterms].categories.first.terms.first.name
       end
     end
 
@@ -1586,10 +1599,9 @@ context 'Substitutions' do
       sentence = 'The ((tiger)) (Panthera tigris) is the largest ((cat)) species.'
       para = block_from_string sentence
       output = para.sub_macros para.source
-      assert_equal 'The tiger (Panthera tigris) is the largest cat species.', output
-      #assert_equal 2, para.document.catalog[:indexterms].size
-      #assert_equal ['tiger'], para.document.catalog[:indexterms][0]
-      #assert_equal ['cat'], para.document.catalog[:indexterms][1]
+      assert_equal 'The <a id="_indexterm_1"></a>tiger (Panthera tigris) is the largest <a id="_indexterm_2"></a>cat species.', output
+      assert_equal 'tiger', (para.document.catalog[:indexterms].find_category 'T').terms.first.name
+      assert_equal 'cat', (para.document.catalog[:indexterms].find_category 'C').terms.first.name
     end
 
     test 'should escape visible index term if preceded by a backslash' do
@@ -1597,27 +1609,27 @@ context 'Substitutions' do
       para = block_from_string sentence
       output = para.sub_macros para.source
       assert_equal 'The ((tiger)) (Panthera tigris) is the largest ((cat)) species.', output
-      #assert para.document.catalog[:indexterms].empty?
+      assert_empty para.document.catalog[:indexterms]
     end
 
-    test 'normal substitutions are performed on an index term 2 macro' do
+    test 'normal substitutions are performed on an index term 2 macro and the comparable text is sanitized' do
       sentence = 'The ((*tiger*)) (Panthera tigris) is the largest cat species.'
       para = block_from_string sentence
       output = para.apply_subs para.source
-      assert_equal 'The <strong>tiger</strong> (Panthera tigris) is the largest cat species.', output
-      #assert_equal 1, para.document.catalog[:indexterms].size
-      #assert_equal ['<strong>tiger</strong>'], para.document.catalog[:indexterms].first
+      assert_equal 'The <a id="_indexterm_1"></a><strong>tiger</strong> (Panthera tigris) is the largest cat species.', output
+      assert_equal '<strong>tiger</strong>', para.document.catalog[:indexterms].categories.first.terms.first.name
+      term = para.document.catalog[:indexterms].find_primary_term 'tiger'
+      assert_equal 'tiger', term.name.text
     end
 
-    test 'index term 2 macro with round bracket syntax should not interfere with index term macro with round bracket syntax' do
-      sentence = "The ((panthera tigris)) is the largest cat species.\n(((Big cats,Tigers)))"
+    test 'index term 2 macro with round bracket syntex should not interfer with index term macro with round bracket syntax' do
+      sentence = %[The ((panthera tigris)) is the largest cat species.\n(((Big cats,Tigers)))]
       para = block_from_string sentence
       output = para.sub_macros para.source
-      assert_equal "The panthera tigris is the largest cat species.\n", output
-      #terms = para.document.catalog[:indexterms]
-      #assert_equal 2, terms.size
-      #assert_equal ['panthera tigris'], terms[0]
-      #assert_equal ['Big cats', 'Tigers'], terms[1]
+      assert_equal %(The <a id="_indexterm_1"></a>panthera tigris is the largest cat species.\n<a id="_indexterm_2"></a>), output
+      assert_equal 'panthera tigris', (para.document.catalog[:indexterms].find_category 'P').terms.first.name
+      assert_equal 'Big cats', (para.document.catalog[:indexterms].find_category 'B').terms.first.name
+      assert_equal 'Tigers', (para.document.catalog[:indexterms].find_category 'B').terms.first.terms.first.name
     end
 
     test 'should parse visible shorthand index term with see and seealso' do
