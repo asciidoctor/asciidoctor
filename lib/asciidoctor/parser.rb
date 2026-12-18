@@ -1304,11 +1304,19 @@ class Parser
       list_item = ListItem.new list_block, item_text
       if list_block.document.sourcemap
         list_term.source_location = reader.cursor
+        # first skip the line with the term (it gets put back onto the reader by next_block)
+        reader.shift
         if has_text
           list_item.source_location = list_term.source_location
+          block_cursor = reader.cursor
         else
-          sourcemap_assignment_deferred = true
+          reader.skip_blank_lines
+          list_item.source_location = block_cursor = reader.cursor
         end
+      else
+        # first skip the line with the term (it gets put back onto the reader by next_block)
+        reader.shift
+        block_cursor = reader.cursor
       end
     else
       has_text = true
@@ -1359,14 +1367,13 @@ class Parser
           catalog_inline_anchor $1, $2, list_item, reader
         end
       end
+      # first skip the line with the marker (it gets put back onto the reader by next_block)
+      reader.shift
+      block_cursor = reader.cursor
     end
 
-    # first skip the line with the marker / term (it gets put back onto the reader by next_block)
-    reader.shift
-    block_cursor = reader.cursor
     list_item_reader = Reader.new (read_lines_for_list_item reader, list_type, sibling_trait, has_text), block_cursor
     if list_item_reader.has_more_lines?
-      list_item.source_location = block_cursor if sourcemap_assignment_deferred
       # NOTE peek on the other side of any comment lines
       comment_lines = list_item_reader.skip_line_comments
       if (subsequent_line = list_item_reader.peek_line)

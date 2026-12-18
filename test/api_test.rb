@@ -567,6 +567,30 @@ context 'API' do
       assert_equal 96, unordered_complex_items[4].lineno
     end
 
+    test 'should account for blank lines before description list content in sourcemap' do
+      input = <<~'EOS'
+      term:: with text
+
+      .. sublist 1
+
+      []
+      term::
+
+      .. sublist 2
+      EOS
+      doc = document_from_string input, sourcemap: true
+      dlists = doc.find_by context: :dlist
+      olists = doc.find_by context: :olist
+      assert_equal 1, dlists[0].lineno
+      assert_equal 1, dlists[0].items[0][0].first.lineno
+      assert_equal 1, dlists[0].items[0][1].lineno
+      assert_equal 3, olists[0].lineno
+      assert_equal 6, dlists[1].lineno
+      assert_equal 6, dlists[1].items[0][0].first.lineno
+      assert_equal 8, dlists[1].items[0][1].lineno # Q: should the dd item start at line below the term instead?
+      assert_equal 8, olists[1].lineno
+    end
+
     # FIXME see #3966
     test 'should assign incorrect lineno for paragraph inside a conditional preprocessor directive' do
       input = <<~'EOS'
