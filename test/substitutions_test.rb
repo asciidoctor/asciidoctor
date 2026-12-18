@@ -1879,6 +1879,22 @@ context 'Substitutions' do
         assert_equal '<menuchoice><guimenu>Tools</guimenu> <guisubmenu>Project</guisubmenu> <guimenuitem>Build</guimenuitem></menuchoice>', para.sub_macros(para.source)
       end
 
+      {
+        'html5' => ['<b class="menuref">File</b>', '<span class="menuseq"><b class="menu">File</b>&#160;<b class="caret">&#8250;</b> <b class="menuitem">Save</b></span>'],
+        'docbook5' => ['<guimenu>File</guimenu>', '<menuchoice><guimenu>File</guimenu> <guimenuitem>Save</guimenuitem></menuchoice>'],
+        'manpage' => ["<\e\\fI>File</\e\\fP>", "<\e\\fI>File\e\\0\e\\(fc\e\\0Save</\e\\fP>"],
+      }.each do |backend, (menu, sequence)|
+        { 'omitted' => {}, 'nil' => { 'submenus' => nil } }.each do |state, attrs|
+          test %(should convert an inline menu node with #{state} submenus for #{backend}) do
+            input = backend == 'manpage' ? "= Probe(1)\n\n== Name\n\nprobe - Menu test\n\n== Description\n\ncontent" : 'content'
+            para = block_from_string input, backend: backend
+            menu_attrs = attrs.merge 'menu' => 'File'
+            assert_equal menu, (Asciidoctor::Inline.new para, :menu, nil, attributes: menu_attrs).convert
+            assert_equal sequence, (Asciidoctor::Inline.new para, :menu, nil, attributes: (menu_attrs.merge 'menuitem' => 'Save')).convert
+          end
+        end
+      end
+
       test 'should process menu with menu item in submenu using macro syntax and comma delimiter' do
         para = block_from_string 'menu:Tools[Project, Build]', attributes: { 'experimental' => '' }
         assert_equal '<span class="menuseq"><b class="menu">Tools</b>&#160;<b class="caret">&#8250;</b> <b class="submenu">Project</b>&#160;<b class="caret">&#8250;</b> <b class="menuitem">Build</b></span>', para.sub_macros(para.source)
