@@ -306,7 +306,6 @@ class Reader
   # Returns nothing
   def skip_comment_lines
     return if empty?
-
     while (next_line = peek_line) && !next_line.empty? && (next_line.start_with? '//')
       if next_line.start_with? '///'
         ((ll = next_line.length) > 3 && next_line == '/' * ll) || break
@@ -315,7 +314,6 @@ class Reader
         shift
       end
     end
-
     nil
   end
 
