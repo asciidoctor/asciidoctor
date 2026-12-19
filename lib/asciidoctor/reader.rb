@@ -281,7 +281,6 @@ class Reader
   # been consumed (even if lines were skipped by this method).
   def skip_blank_lines
     return if empty?
-
     num_skipped = 0
     # optimized code for shortest execution path
     while (next_line = peek_line)
@@ -289,6 +288,7 @@ class Reader
       shift
       num_skipped += 1
     end
+    nil
   end
 
   # Public: Skip consecutive comment lines and block comments.
