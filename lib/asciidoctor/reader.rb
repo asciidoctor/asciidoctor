@@ -278,17 +278,14 @@ class Reader
   # been consumed (even if lines were skipped by this method).
   def skip_blank_lines
     return if empty?
-
     num_skipped = 0
     # optimized code for shortest execution path
     while (next_line = peek_line)
-      if next_line.empty?
-        shift
-        num_skipped += 1
-      else
-        return num_skipped
-      end
+      return num_skipped unless next_line.empty?
+      shift
+      num_skipped += 1
     end
+    nil
   end
 
   # Public: Skip consecutive comment lines and block comments.
@@ -306,23 +303,14 @@ class Reader
   # Returns nothing
   def skip_comment_lines
     return if empty?
-
-    while (next_line = peek_line) && !next_line.empty?
-      if next_line.start_with? '//'
-        if next_line.start_with? '///'
-          if (ll = next_line.length) > 3 && next_line == '/' * ll
-            read_lines_until terminator: next_line, skip_first_line: true, read_last_line: true, skip_processing: true, context: :comment
-          else
-            break
-          end
-        else
-          shift
-        end
+    while (next_line = peek_line) && !next_line.empty? && (next_line.start_with? '//')
+      if next_line.start_with? '///'
+        ((ll = next_line.length) > 3 && next_line == '/' * ll) || break
+        read_lines_until terminator: next_line, skip_first_line: true, read_last_line: true, skip_processing: true, context: :comment
       else
-        break
+        shift
       end
     end
-
     nil
   end
 
@@ -331,17 +319,9 @@ class Reader
   # This method assumes the reader only contains simple lines (no blocks).
   def skip_line_comments
     return [] if empty?
-
     comment_lines = []
     # optimized code for shortest execution path
-    while (next_line = peek_line) && !next_line.empty?
-      if next_line.start_with? '//'
-        comment_lines << shift
-      else
-        break
-      end
-    end
-
+    comment_lines << shift while (next_line = peek_line) && !next_line.empty? && (next_line.start_with? '//')
     comment_lines
   end
 
