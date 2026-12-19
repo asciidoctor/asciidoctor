@@ -94,6 +94,7 @@ Improvements::
   * Only use content type sent by server if mimetype cannot be determined from image target (#3791)
   * Don't include enclosure for TOC level in HTML output if level has no entries (#4908)
   * Add `parent_cell` attr reader to `Document` class; assign property on Document for AsciiDoc table cell (#4380)
+  * Limit maximum block depth enforced by compliance setting `Asciidoctor::Compliance.maximum_block_depth` (#4932)
 
 Bug Fixes::
 
