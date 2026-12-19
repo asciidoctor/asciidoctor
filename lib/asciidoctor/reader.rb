@@ -307,10 +307,9 @@ class Reader
   def skip_comment_lines
     return if empty?
 
-    while (next_line = peek_line) && !next_line.empty?
-      break unless next_line.start_with? '//'
+    while (next_line = peek_line) && !next_line.empty? && (next_line.start_with? '//')
       if next_line.start_with? '///'
-        break unless (ll = next_line.length) > 3 && next_line == '/' * ll
+        ((ll = next_line.length) > 3 && next_line == '/' * ll) || break
         read_lines_until terminator: next_line, skip_first_line: true, read_last_line: true, skip_processing: true, context: :comment
       else
         shift
@@ -325,14 +324,9 @@ class Reader
   # This method assumes the reader only contains simple lines (no blocks).
   def skip_line_comments
     return [] if empty?
-
     comment_lines = []
     # optimized code for shortest execution path
-    while (next_line = peek_line) && !next_line.empty?
-      break unless next_line.start_with? '//'
-      comment_lines << shift
-    end
-
+    comment_lines << shift while (next_line = peek_line) && !next_line.empty? && (next_line.start_with? '//')
     comment_lines
   end
 
