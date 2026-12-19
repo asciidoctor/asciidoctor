@@ -1453,7 +1453,7 @@ class Parser
       # a delimited block immediately breaks the list unless preceded
       # by a list continuation (they are harsh like that ;0)
       if (match = is_delimited_block? this_line, true)
-        break unless continuation == :active
+        continuation == :active || break
         buffer << this_line
         # grab all the lines in the block, leaving the delimiters in place
         # we're being more strict here about the terminator, but I think that's a good thing
@@ -1514,7 +1514,7 @@ class Parser
         # advance to the next line of content
         if this_line.empty?
           # stop reading if we reach eof
-          break unless (this_line = reader.skip_blank_lines && reader.read_line)
+          (this_line = reader.skip_blank_lines && reader.read_line) || break
           # stop reading if we hit a sibling list item
           break if is_sibling_list_item? this_line, list_type, sibling_trait
         end
@@ -2111,7 +2111,7 @@ class Parser
           next_line = next_line.lstrip
           next_line = (next_line.slice 0, next_line.length - 2).rstrip if (keep_open = next_line.end_with? con)
           value = %(#{value}#{(value.end_with? HARD_LINE_BREAK) ? LF : ' '}#{next_line})
-          break unless keep_open
+          keep_open || break
         end
       end
 
@@ -2688,7 +2688,7 @@ class Parser
           if tab_idx == 0
             leading_tabs = 0
             line.each_byte do |b|
-              break unless b == 9
+              b == 9 || break
               leading_tabs += 1
             end
             line = %(#{full_tab_space * leading_tabs}#{line.slice leading_tabs, line.length})
