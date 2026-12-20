@@ -1630,6 +1630,24 @@ context 'API' do
       end
     end
 
+    test 'should require a docname when :to_dir is specified without an output filename' do
+      Dir.mktmpdir do |tmpdir|
+        sample_output_dir = File.join tmpdir, 'out'
+        exception = assert_raises ArgumentError do
+          Asciidoctor.convert 'content', to_dir: sample_output_dir, mkdirs: true, safe: :unsafe
+        end
+        assert_equal 'specify the :to_file option or docname attribute when using :to_dir', exception.message
+        refute_path_exists sample_output_dir
+      end
+    end
+
+    test 'should use docname set in document header when :to_dir is specified' do
+      Dir.mktmpdir do |sample_output_dir|
+        Asciidoctor.convert "= Guide\n:docname: article\n\ncontent", to_dir: sample_output_dir, safe: :unsafe
+        assert_path_exists File.join sample_output_dir, 'article.html'
+      end
+    end
+
     test 'should allow docname to be empty when :to_dir option is specified' do
       Dir.mktmpdir do |sample_output_dir|
         sample_input_path = fixture_path 'sample.adoc'

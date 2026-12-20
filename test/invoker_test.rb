@@ -101,6 +101,15 @@ context 'Invoker' do
     assert_xpath '/*[@class="paragraph"]/p[text()="content"]', output, 1
   end
 
+  test 'should write stdin to stdout when -D is specified without -o' do
+    Dir.mktmpdir do |destination_path|
+      invoker = invoke_cli_to_buffer(%W(-e -D #{destination_path}), '-') { 'content' }
+      assert_equal 0, invoker.code
+      assert_includes invoker.read_output, '<p>content</p>'
+      assert_empty Dir.children destination_path
+    end
+  end
+
   test 'should not fail to rewind input if reading document from stdin' do
     begin
       old_stdin = $stdin
