@@ -644,7 +644,7 @@ class Parser
               break
 
             elsif block_macro_extensions ? CustomBlockMacroRx =~ this_line &&
-                ((extension = extensions.registered_for_block_macro? $1) || (report_unknown_block_macro = logger.debug?)) :
+                ((block_macro_extension = extensions.registered_for_block_macro? $1) || (report_unknown_block_macro = logger.debug?)) :
                 (logger.debug? && (report_unknown_block_macro = CustomBlockMacroRx =~ this_line))
               if report_unknown_block_macro
                 logger.debug message_with_context %(unknown name for block macro: #{$1}), source_location: reader.cursor_at_mark
@@ -660,7 +660,7 @@ class Parser
                     target = expanded_target
                   end
                 end
-                if (ext_config = extension.config)[:content_model] == :attributes
+                if (ext_config = block_macro_extension.config)[:content_model] == :attributes
                   document.parse_attributes content, ext_config[:positional_attrs] || ext_config[:pos_attrs] || [], sub_input: true, into: attributes if content
                 else
                   attributes['text'] = content || ''
@@ -668,7 +668,7 @@ class Parser
                 if (default_attrs = ext_config[:default_attrs])
                   attributes.update(default_attrs) {|_, old_v| old_v }
                 end
-                if (block = extension.process_method[parent, target, attributes]) && block != parent
+                if (block = block_macro_extension.process_method[parent, target, attributes]) && block != parent
                   attributes.replace block.attributes
                   break
                 else
@@ -899,8 +899,8 @@ class Parser
       when :comment
         return build_block(block_context, :skip, terminator, nil, reader, attributes.clear)
       else
-        if block_extensions && (extension = extensions.registered_for_block? block_context, cloaked_context)
-          unless (content_model = (ext_config = extension.config)[:content_model]) == :skip
+        if block_extensions && (block_extension = extensions.registered_for_block? block_context, cloaked_context)
+          unless (content_model = (ext_config = block_extension.config)[:content_model]) == :skip
             unless (positional_attrs = ext_config[:positional_attrs] || ext_config[:pos_attrs]).nil_or_empty?
               AttributeList.rekey(attributes, [nil] + positional_attrs)
             end
@@ -910,7 +910,7 @@ class Parser
             # QUESTION should we clone the extension for each cloaked context and set in config?
             attributes['cloaked-context'] = cloaked_context
           end
-          unless (block = build_block block_context, content_model, terminator, parent, reader, attributes, extension: extension)
+          unless (block = build_block block_context, content_model, terminator, parent, reader, attributes, extension: block_extension)
             attributes.clear
             return
           end
