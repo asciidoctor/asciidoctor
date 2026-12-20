@@ -37,6 +37,7 @@ Improvements::
   * Only use content type sent by server if mimetype cannot be determined from image target (#3791)
   * Add `parent_cell` attr reader to `Document` class; assign property on Document for AsciiDoc table cell (#4380)
   * Apply compat mode on document as soon as compat-mode attribute is set or unset
+  * Raise ArgumentError if `:to_dir` is specified and the output filename cannot be derived because docname is unset (#4928)
 
 Bug Fixes::
 
@@ -55,7 +56,6 @@ Bug Fixes::
   * Remove trailing quote of quoted value in ifeval expression before comparison (#4914)
   * Don't consume partial multibyte character when parsing attrlist (#4924)
   * Use the numeric value as the safe mode name when the safe level has no name, instead of setting the `safe-mode-` attribute (#4929) (@pcbeingused33)
-  * Raise ArgumentError if `:to_dir` is specified and the output filename cannot be derived because docname is unset (#4928)
 
 == 2.0.26 (2025-10-24) - @mojavelinux
 
