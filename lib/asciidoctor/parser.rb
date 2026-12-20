@@ -543,7 +543,7 @@ class Parser
             block_context = style.to_sym
           elsif (delimited_block.masq.include? 'admonition') && (ADMONITION_STYLES.include? style)
             block_context = :admonition
-          elsif block_extensions && (extensions.registered_for_block? style, block_context) # rubocop:disable Lint/DuplicateBranch
+          elsif block_extensions && (block_extension = extensions.registered_for_block? style, block_context) # rubocop:disable Lint/DuplicateBranch
             block_context = style.to_sym
           else
             logger.debug message_with_context %(unknown style for #{block_context} block: #{style}), source_location: reader.cursor_at_mark if logger.debug?
@@ -900,7 +900,7 @@ class Parser
       when :comment
         return build_block block_context, :skip, terminator, nil, reader, attributes.clear
       else
-        unless block_extensions && (block_extension = extensions.registered_for_block? block_context, cloaked_context)
+        unless block_extensions && (block_extension ||= extensions.registered_for_block? block_context, cloaked_context)
           # this should only happen if there's a misconfiguration
           raise %(Unsupported block type #{block_context} at #{reader.cursor})
         end
