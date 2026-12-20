@@ -105,7 +105,7 @@ context 'Invoker' do
       invoker = invoke_cli_to_buffer(%W(-e -D #{destination_path}), '-') { 'content' }
       assert_equal 0, invoker.code
       assert_includes invoker.read_output, '<p>content</p>'
-      assert_empty Dir.children destination_path
+      assert_empty (Dir.entries destination_path).reject {|name| name == '.' || name == '..' }
     end
   end
 
