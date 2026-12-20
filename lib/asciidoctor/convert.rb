@@ -19,6 +19,10 @@ module Asciidoctor
     # written because the target directory does not exist, or because it falls
     # outside of the Document#base_dir in safe mode, an IOError is raised.
     #
+    # If :to_dir is specified and the output filename must be derived, the
+    # docname attribute must be set after loading the document. Otherwise, an
+    # ArgumentError is raised. An explicitly empty docname is allowed.
+    #
     # If the output is going to be written to a file, the header and footer are
     # included unless specified otherwise (writing to a file implies creating a
     # standalone document). Otherwise, the header and footer are not included by
@@ -91,7 +95,10 @@ module Asciidoctor
             # reestablish outdir as the final target directory (in the case to_file had directory segments)
             outdir = ::File.dirname outfile
           else
-            outfile = ::File.join outdir, %(#{doc.attributes['docname']}#{doc.outfilesuffix})
+            unless (docname = doc.attributes['docname'])
+              raise ::ArgumentError, 'specify the :to_file option or docname attribute when using :to_dir'
+            end
+            outfile = ::File.join outdir, %(#{docname}#{doc.outfilesuffix})
           end
         elsif to_file
           outfile = doc.normalize_system_path(to_file, working_dir, jail, target_name: 'to_dir', recover: false)
