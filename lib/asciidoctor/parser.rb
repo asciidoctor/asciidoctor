@@ -1013,7 +1013,7 @@ class Parser
   def self.build_block block_context, content_model, terminator, parent, reader, attributes, options = {}
     case content_model
     when :skip
-      skip_processing, parse_as_content_model = true, :simple
+      skip_processing, parse_as_content_model = (skip = true), :simple
     when :raw
       skip_processing, parse_as_content_model = false, :simple
     else
@@ -1025,35 +1025,31 @@ class Parser
         lines = reader.read_lines_until break_on_blank_lines: true, break_on_list_continuation: true
       else
         content_model = :simple if content_model == :compound
+        # QUESTION check for empty lines after grabbing lines for simple content model?
         # TODO we could also skip processing if we're able to detect reader is a BlockReader
         lines = read_paragraph_lines reader, false, skip_line_comments: true, skip_processing: skip_processing
-        # QUESTION check for empty lines after grabbing lines for simple content model?
+        return if skip
       end
-      block_reader = nil
-    elsif parse_as_content_model != :compound
-      lines = reader.read_lines_until terminator: terminator, skip_processing: skip_processing, context: block_context, cursor: :at_mark
-      block_reader = nil
-    # terminator is false when reader has already been prepared
-    elsif terminator == false
-      lines = nil
-      block_reader = reader
+    elsif parse_as_content_model == :compound
+      if terminator == false
+        # terminator is false when reader has already been prepared
+        block_reader = reader
+      else
+        block_cursor = reader.cursor
+        block_reader = Reader.new (reader.read_lines_until terminator: terminator, skip_processing: skip_processing, context: block_context, cursor: :at_mark), block_cursor
+      end
     else
-      lines = nil
-      block_cursor = reader.cursor
-      block_reader = Reader.new (reader.read_lines_until terminator: terminator, skip_processing: skip_processing, context: block_context, cursor: :at_mark), block_cursor
+      lines = reader.read_lines_until terminator: terminator, skip_processing: skip_processing, context: block_context, cursor: :at_mark
+      return if skip
     end
 
-    case content_model
-    when :verbatim
+    if content_model == :verbatim
       tab_size = (attributes['tabsize'] || parent.document.attributes['tabsize']).to_i
       if (indent = attributes['indent'])
         adjust_indentation! lines, indent.to_i, tab_size
       elsif tab_size > 0
         adjust_indentation! lines, -1, tab_size
       end
-    when :skip
-      # QUESTION should we still invoke process method if extension is specified?
-      return
     end
 
     if (extension = options[:extension])
