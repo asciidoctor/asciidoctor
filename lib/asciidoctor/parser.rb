@@ -898,8 +898,7 @@ class Parser
       when :pass
         block = build_block block_context, :raw, terminator, parent, reader, attributes
       when :comment
-        build_block block_context, :skip, terminator, parent, reader, attributes.clear
-        return
+        return build_block block_context, :skip, terminator, nil, reader, attributes.clear
       else
         unless block_extensions && (extension = extensions.registered_for_block? block_context, cloaked_context)
           # this should only happen if there's a misconfiguration
