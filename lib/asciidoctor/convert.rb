@@ -96,8 +96,10 @@ module Asciidoctor
             # reestablish outdir as the final target directory (in the case to_file had directory segments)
             outdir = ::File.dirname outfile
           else
-            raise ::ArgumentError, 'specify the :to_file option or docname attribute when using :to_dir' unless doc.attr? 'docname'
-            outfile = ::File.join outdir, %(#{doc.attributes['docname']}#{doc.outfilesuffix})
+            unless (docname = doc.attributes['docname'])
+              raise ::ArgumentError, 'specify the :to_file option or docname attribute when using :to_dir'
+            end
+            outfile = ::File.join outdir, %(#{docname}#{doc.outfilesuffix})
           end
         elsif to_file
           outfile = doc.normalize_system_path to_file, working_dir, jail, target_name: 'to_dir', recover: false
