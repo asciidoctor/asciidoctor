@@ -19,6 +19,10 @@ Converter class:: `Asciidoctor::Converter::DocBook5Converter`
 Output format:: XML
 Output file extension:: .xml
 
+For internal cross references, the DocBook converter translates the `full`, `short`, and `basic` values of `xrefstyle` into DocBook XSL selections.
+For example, `xref:#install[xrefstyle=short]` requests the target's label rather than its title.
+If no style is set, the DocBook stylesheet chooses the link text.
+
 == Generate DocBook
 
 . To follow along with the steps below, use your own AsciiDoc file or copy the contents of <<ex-my-doc>> into a new plain text file.
