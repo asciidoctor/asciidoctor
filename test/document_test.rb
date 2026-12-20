@@ -63,6 +63,15 @@ context 'Document' do
       refute doc.attr?('safe-mode-server')
     end
 
+    test 'safe mode attributes fall back to numeric level for unknown integer safe mode' do
+      doc = empty_document safe: 5
+      assert_equal 5, doc.safe
+      assert_equal 5, doc.attr('safe-mode-level')
+      assert_equal '5', doc.attr('safe-mode-name')
+      assert doc.attr?('safe-mode-5')
+      refute doc.attr?('safe-mode-')
+    end
+
     test 'safe mode level can be set in the constructor' do
       doc = Asciidoctor::Document.new [], safe: Asciidoctor::SafeMode::SAFE
       assert_equal Asciidoctor::SafeMode::SAFE, doc.safe
