@@ -897,8 +897,7 @@ class Parser
       when :pass
         block = build_block(block_context, :raw, terminator, parent, reader, attributes)
       when :comment
-        build_block(block_context, :skip, terminator, parent, reader, attributes.clear)
-        return
+        return build_block(block_context, :skip, terminator, nil, reader, attributes.clear)
       else
         if block_extensions && (extension = extensions.registered_for_block? block_context, cloaked_context)
           unless (content_model = (ext_config = extension.config)[:content_model]) == :skip
