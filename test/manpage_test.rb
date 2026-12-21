@@ -1151,6 +1151,20 @@ context 'Manpage' do
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
     end
+
+    test 'should convert menu created without submenu using API in italic' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      == UI Macros
+
+      {empty}
+      EOS
+      doc = document_from_string input, backend: :manpage, attributes: { 'experimental' => '' }
+      para = (doc.find_by context: :paragraph)[0]
+      menu = Asciidoctor::Inline.new para, :menu, nil, attributes: { 'menu' => 'File' }
+      assert_equal %(<\e\\fI>File</\e\\fP>), menu.convert
+    end
   end
 
   context 'xrefs' do

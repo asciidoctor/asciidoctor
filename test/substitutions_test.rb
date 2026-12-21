@@ -1871,6 +1871,20 @@ context 'Substitutions' do
         para = block_from_string('"&#8942; &gt; More Tools &gt; Extensions"', attributes: { 'experimental' => '' })
         assert_equal %q{<span class="menuseq"><b class="menu">&#8942;</b>&#160;<b class="caret">&#8250;</b> <b class="submenu">More Tools</b>&#160;<b class="caret">&#8250;</b> <b class="menuitem">Extensions</b></span>}, para.sub_macros(para.source)
       end
+
+      test 'should convert menu for html created without submenu using API' do
+        doc = document_from_string '{empty}', attributes: { 'experimental' => '' }
+        para = doc.blocks[0]
+        menu = Asciidoctor::Inline.new para, :menu, nil, attributes: { 'menu' => 'File' }
+        assert_equal '<b class="menuref">File</b>', menu.convert
+      end
+
+      test 'should convert menu for docbook created without submenu using API' do
+        doc = document_from_string '{empty}', backend: :docbook, attributes: { 'experimental' => '' }
+        para = doc.blocks[0]
+        menu = Asciidoctor::Inline.new para, :menu, nil, attributes: { 'menu' => 'File' }
+        assert_equal '<guimenu>File</guimenu>', menu.convert
+      end
     end
   end
 

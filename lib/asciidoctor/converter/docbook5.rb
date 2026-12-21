@@ -595,7 +595,7 @@ class Converter::DocBook5Converter < Converter::Base
 
   def convert_inline_menu node
     menu = node.attr 'menu'
-    if (submenus = node.attr 'submenus').empty?
+    if (submenus = node.attr 'submenus').nil_or_empty?
       if (menuitem = node.attr 'menuitem')
         %(<menuchoice><guimenu>#{menu}</guimenu> <guimenuitem>#{menuitem}</guimenuitem></menuchoice>)
       else
