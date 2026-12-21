@@ -567,6 +567,52 @@ context 'API' do
       assert_equal 96, unordered_complex_items[4].lineno
     end
 
+    test 'should account for blank lines above description and attached blocks of list item in description list' do
+      input = <<~'EOS'
+      term:: description
+
+      .. sublist
+
+      []
+      term::
+
+      description
+
+      []
+      term::
+
+      .. sublist
+
+      []
+      term::
+      +
+      description
+      EOS
+      doc = document_from_string input, sourcemap: true
+      dlists = doc.find_by context: :dlist
+      olists = doc.find_by context: :olist
+      assert_equal 1, dlists[0].lineno
+      assert_equal 1, dlists[0].items[0][0].first.lineno
+      assert_equal 1, dlists[0].items[0][1].lineno
+      assert_equal 3, olists[0].lineno
+      assert_equal 3, olists[0].items[0].lineno
+
+      assert_equal 6, dlists[1].lineno
+      assert_equal 6, dlists[1].items[0][0].first.lineno
+      assert_equal 8, dlists[1].items[0][1].lineno
+
+      assert_equal 11, dlists[2].lineno
+      assert_equal 11, dlists[2].items[0][0].first.lineno
+      assert_equal 13, dlists[2].items[0][1].lineno
+      assert_equal 13, olists[1].lineno
+      assert_equal 13, olists[1].items[0].lineno
+
+      assert_equal 16, dlists[3].lineno
+      assert_equal 16, dlists[3].items[0][0].first.lineno
+      assert_equal 17, dlists[3].items[0][1].lineno
+      assert_equal 18, dlists[3].items[0][1].blocks[0].lineno
+    end
+
     # FIXME see #3966
     test 'should assign incorrect lineno for paragraph inside a conditional preprocessor directive' do
       input = <<~'EOS'
