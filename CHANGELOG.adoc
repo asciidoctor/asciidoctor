@@ -57,6 +57,7 @@ Bug Fixes::
   * Don't consume partial multibyte character when parsing attrlist (#4924)
   * Use the numeric value as the safe mode name when the safe level has no name, instead of setting the `safe-mode-` attribute (#4929) (@pcbeingused33)
   * Allow extensions to omit the `submenus` attribute on inline menu node (#4930) (@akzarma)
+  * Fix lineno of blocks in dlist item preceded by blank lines when sourcemap is enabled (#4913)
 
 == 2.0.26 (2025-10-24) - @mojavelinux
 
