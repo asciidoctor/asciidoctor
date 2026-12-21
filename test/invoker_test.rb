@@ -386,7 +386,7 @@ context 'Invoker' do
     end
   end
 
-  test 'should output to file in destination directory if set' do
+  test 'should output to derived file in destination directory if set' do
     destination_path = File.join testdir, 'test_output'
     sample_outpath = File.join destination_path, 'sample.html'
     begin
@@ -394,6 +394,21 @@ context 'Invoker' do
       # QUESTION should -D be relative to working directory or source directory?
       invoker = invoke_cli %w(-D test/test_output)
       #invoker = invoke_cli %w(-D ../../test/test_output)
+      doc = invoker.document
+      assert_equal sample_outpath, doc.attr('outfile')
+      assert_path_exists sample_outpath
+    ensure
+      FileUtils.rm_f sample_outpath
+      FileUtils.rmdir destination_path
+    end
+  end
+
+  test 'should output to explicit file in destination directory if set' do
+    destination_path = File.join testdir, 'test_output'
+    sample_outpath = File.join destination_path, 'out.html'
+    begin
+      FileUtils.mkdir_p destination_path
+      invoker = invoke_cli %w(-o out.html -D test/test_output)
       doc = invoker.document
       assert_equal sample_outpath, doc.attr('outfile')
       assert_path_exists sample_outpath
