@@ -592,6 +592,20 @@ Notice that we didn't specify the segment [.path]_html5_ in the path where the t
 That's because Asciidoctor automatically looks for a folder that matches the backend name when scanning for templates (e.g., [.path]_/path/to/templates/html5_).
 However, you can include the segment for the backend in the path if you prefer.
 
+=== Use a custom backend with a fallback converter
+
+When a template set needs its own name but overrides only some node types, specify the backend as `<name>:<delegate>`.
+The first part is the name of the custom backend, which Asciidoctor uses to look for a matching template subdirectory.
+The second part is the name of a registered backend that supplies the fallback converter.
+
+For example, put [.path]_paragraph.html.slim_ in [.path]_templates/slides_ and run:
+
+ $ asciidoctor -T templates -E slim -b slides:html doc.adoc
+
+Asciidoctor uses the custom template for paragraphs and the built-in HTML converter for node types without a matching template.
+The custom backend also inherits the delegate's output settings, so the default output is [.path]_doc.html_.
+With `-b slides` alone, there is no fallback converter for this unregistered backend, so you must provide templates for all node types used in the document.
+
 === Use multiple template directories
 
 You can distribute templates for a single backend across multiple directories.
