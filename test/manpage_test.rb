@@ -560,7 +560,7 @@ context 'Manpage' do
       assert_includes output, '.SH "\f(CRshow\fP OPTION"'
     end
 
-    test 'should escape double quotes in arguments of title macros' do
+    test 'should escape double quotes in titles, header fields, and text' do
       input = <<~EOS.chop
       #{SAMPLE_MANPAGE_HEADER.sub 'Command Manual', 'The "Command" Manual'}
 
@@ -584,8 +584,18 @@ context 'Manpage' do
       assert_includes output, '.SH "THE \(dqMAIN\(dq OPTIONS"'
       assert_includes output, '.SS "Using \(dqa b\(dq"'
       assert_includes output, '.SS "About \(dqc d\(dq"'
-      assert_includes output, %[.B \\(dqQuoted\\(dq paragraph\n.br\nSay "hello".]
+      assert_includes output, %[.B \\(dqQuoted\\(dq paragraph\n.br\nSay \\(dqhello\\(dq.]
       assert_includes output, '.B Note\fP: \(dqQuoted\(dq note'
+    end
+
+    test 'should not escape double quotes around arguments of URL macro' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      See "https://example.org[the "main" site]" now.
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_includes output, %[See \\(dq\\c\n.URL "https://example.org" "the \\(dqmain\\(dq site" "\\(dq"\nnow.]
     end
   end
 

@@ -23,6 +23,7 @@ class Converter::ManPageConverter < Converter::Base
   LiteralBackslashRx = /\A\\|(#{ESC})?\\/
   LeadingPeriodRx = /^\./
   EscapedMacroRx = /^(?:#{ESC}\\c\n)?#{ESC}\.((?:URL|MTO) "#{CC_ANY}*?" "#{CC_ANY}*?" )( |[^\s]*)(#{CC_ANY}*?)(?: *#{ESC}\\c)?$/
+  DoubleQuoteRx = /(#{ESC}\.(?:URL|MTO) "#{CC_ANY}*?" "#{CC_ANY}*?" )|"/
   MalformedEscapedMacroRx = /(#{ESC}\\c) (#{ESC}\.(?:URL|MTO) )/
   MockMacroRx = %r(</?(#{ESC}\\[^>]+)>)
   EmDashCharRefRx = /&#8212;(?:&#8203;)?/
@@ -57,7 +58,7 @@ class Converter::ManPageConverter < Converter::Base
 .\\"  Language: English
 .\\")
     # TODO add document-level setting to disable capitalization of manname
-    result << %(.TH "#{manify_arg manname.upcase}" "#{manvolnum}" "#{docdate}" "#{mansource ? (manify_arg mansource) : '\ \&'}" "#{manmanual ? (manify_arg manmanual) : '\ \&'}")
+    result << %(.TH "#{manify manname.upcase}" "#{manvolnum}" "#{docdate}" "#{mansource ? (manify mansource) : '\ \&'}" "#{manmanual ? (manify manmanual) : '\ \&'}")
     # define portability settings
     # see http://bugs.debian.org/507673
     # see http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
@@ -146,7 +147,7 @@ class Converter::ManPageConverter < Converter::Base
       macro = 'SH'
       stitle = uppercase_pcdata node.title
     end
-    result << %(.#{macro} "#{manify_arg stitle}"
+    result << %(.#{macro} "#{manify stitle}"
 #{node.content})
     result.join LF
   end
@@ -160,7 +161,7 @@ class Converter::ManPageConverter < Converter::Base
 .nr an-break-flag 1
 .br
 .ps +1
-.B #{node.attr 'textlabel'}#{node.title? ? "\\fP: #{manify_arg node.title}" : ''}
+.B #{node.attr 'textlabel'}#{node.title? ? "\\fP: #{manify node.title}" : ''}
 .ps -1
 .br
 #{enclose_content node}
@@ -172,7 +173,7 @@ class Converter::ManPageConverter < Converter::Base
   def convert_colist node
     result = []
     result << %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) if node.title?
     result << '.TS
 tab(:);
@@ -193,7 +194,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_dlist node
     result = []
     result << %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) if node.title?
     counter = 0
     node.items.each do |terms, dd|
@@ -224,7 +225,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_example node
     result = []
     result << (node.title? ? %(.sp
-.B #{manify_arg node.captioned_title}
+.B #{manify node.captioned_title}
 .br) : '.sp')
     result << %(.RS 4
 #{enclose_content node}
@@ -233,13 +234,13 @@ r lw(\n(.lu*75u/100u).'
   end
 
   def convert_floating_title node
-    %(.SS "#{manify_arg node.title}")
+    %(.SS "#{manify node.title}")
   end
 
   def convert_image node
     result = []
     result << (node.title? ? %(.sp
-.B #{manify_arg node.captioned_title}
+.B #{manify node.captioned_title}
 .br) : '.sp')
     result << %([#{manify node.alt}])
     result.join LF
@@ -248,7 +249,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_listing node
     result = []
     result << %(.sp
-.B #{manify_arg node.captioned_title}
+.B #{manify node.captioned_title}
 .br) if node.title?
     result << %(.sp
 .if n .RS 4
@@ -264,7 +265,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_literal node
     result = []
     result << %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) if node.title?
     result << %(.sp
 .if n .RS 4
@@ -280,7 +281,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_sidebar node
     result = []
     result << (node.title? ? %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) : '.sp')
     result << %(.RS 4
 #{enclose_content node}
@@ -291,7 +292,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_olist node
     result = []
     result << %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) if node.title?
 
     start = (node.attr 'start', 1).to_i
@@ -331,7 +332,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_paragraph node
     if node.title?
       %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br
 #{manify node.content, whitespace: :normalize})
     else
@@ -348,7 +349,7 @@ r lw(\n(.lu*75u/100u).'
     if node.title?
       result << %(.sp
 .RS 3
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br
 .RE)
     end
@@ -373,7 +374,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_stem node
     result = []
     result << (node.title? ? %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) : '.sp')
     open, close = BLOCK_MATH_DELIMITERS[node.style.to_sym]
     if ((equation = node.content).start_with? open) && (equation.end_with? close)
@@ -395,7 +396,7 @@ r lw(\n(.lu*75u/100u).'
 .nr an-no-space-flag 1
 .nr an-break-flag 1
 .br
-.B #{manify_arg node.captioned_title}
+.B #{manify node.captioned_title}
 )
     end
     result << %(.TS#{LF}allbox tab(:);)
@@ -496,7 +497,7 @@ r lw(\n(.lu*75u/100u).'
   def convert_ulist node
     result = []
     result << %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) if node.title?
     node.items.map do |item|
       result << %[.sp
@@ -522,7 +523,7 @@ r lw(\n(.lu*75u/100u).'
     result = []
     if node.title?
       result << %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br)
     end
     attribution_line = (node.attr? 'citetitle') ? %(#{node.attr 'citetitle'} ) : nil
@@ -547,7 +548,7 @@ r lw(\n(.lu*75u/100u).'
     end_param = (node.attr? 'end') ? %(&end=#{node.attr 'end'}) : ''
     result = []
     result << (node.title? ? %(.sp
-.B #{manify_arg node.title}
+.B #{manify node.title}
 .br) : '.sp')
     result << %(<#{node.media_uri node.attr 'target'}#{start_param}#{end_param}> (video))
     result.join LF
@@ -706,6 +707,7 @@ r lw(\n(.lu*75u/100u).'
     end
     str = str
       .gsub(LiteralBackslashRx) { $1 ? $& : '\\(rs' } # literal backslash (not a troff escape sequence)
+      .gsub(DoubleQuoteRx) { $1 || '\(dq' } # literal double quote (would delimit an argument inside a troff macro); skip quotes around arguments of URL and MTO macros
       .gsub(EllipsisCharRefRx, '.\|.\|.') # horizontal ellipsis (emulate appearance)
       .gsub(LeadingPeriodRx, '\\\&.') # leading . is used in troff for macro call or other formatting; replace with \&.
       .gsub(EscapedMacroRx) { (rest = $3.lstrip).empty? ? %(.#{$1}"#{$2}") : %(.#{$1}"#{$2.rstrip}"#{LF}#{rest}) } # drop orphaned \c escape lines, unescape troff macro, quote adjacent character, isolate macro line
@@ -737,13 +739,6 @@ r lw(\n(.lu*75u/100u).'
       .gsub(ESC_FS, '.')        # unescape full stop in troff commands (NOTE must take place after gsub(LeadingPeriodRx))
       .rstrip                   # strip trailing space
     opts[:append_newline] ? %(#{str}#{LF}) : str
-  end
-
-  # Manifies a String that is used as an argument of a troff macro (e.g., .SH, .B, or .TH).
-  #
-  # A double quote delimits a macro argument, so a literal one must be replaced with the \(dq special character.
-  def manify_arg str
-    (manify str).gsub '"', '\(dq'
   end
 
   def uppercase_pcdata string
