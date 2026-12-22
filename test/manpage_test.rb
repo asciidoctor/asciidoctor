@@ -559,6 +559,34 @@ context 'Manpage' do
       output = Asciidoctor.convert input, backend: :manpage
       assert_includes output, '.SH "\f(CRshow\fP OPTION"'
     end
+
+    test 'should escape double quotes in arguments of title macros' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER.sub 'Command Manual', 'The "Command" Manual'}
+
+      does stuff
+
+      == The "main" options
+
+      === Using "a b"
+
+      [discrete]
+      == About "c d"
+
+      ."Quoted" paragraph
+      Say "hello".
+
+      ."Quoted" note
+      NOTE: Text.
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage, standalone: true
+      assert_match(/^\.TH .* "The \\\(dqCommand\\\(dq Manual"$/, output)
+      assert_includes output, '.SH "THE \(dqMAIN\(dq OPTIONS"'
+      assert_includes output, '.SS "Using \(dqa b\(dq"'
+      assert_includes output, '.SS "About \(dqc d\(dq"'
+      assert_includes output, %[.B \\(dqQuoted\\(dq paragraph\n.br\nSay "hello".]
+      assert_includes output, '.B Note\fP: \(dqQuoted\(dq note'
+    end
   end
 
   context 'Backslash' do
