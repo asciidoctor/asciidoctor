@@ -37,9 +37,7 @@ class Converter::ManPageConverter < Converter::Base
   end
 
   def convert_document node
-    unless node.attr? 'mantitle'
-      raise 'asciidoctor: ERROR: doctype must be set to manpage when using manpage backend'
-    end
+    raise 'asciidoctor: ERROR: doctype must be set to manpage when using manpage backend' unless node.attr? 'mantitle'
     mantitle = (node.attr 'mantitle').gsub InvalidSectionIdCharsRx, ''
     manvolnum = node.attr 'manvolnum', '1'
     manname = node.attr 'manname', mantitle
