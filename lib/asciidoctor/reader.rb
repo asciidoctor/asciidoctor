@@ -880,7 +880,7 @@ class PreprocessorReader < Reader
   #
   # name      - The name of the conditional inclusion directive (ifdef, ifndef, ifeval, endif)
   # target    - The target, which is the name of one or more attributes that are
-  #             used in the condition (blank in the case of the ifeval directive)
+  #             used in the condition (has no effect in the case of the ifeval directive)
   # delimiter - The conditional delimiter for multiple attributes ('+' means all
   #             attributes must be defined or undefined, ',' means any of the attributes
   #             can be defined or undefined.
@@ -906,11 +906,8 @@ class PreprocessorReader < Reader
       end
       return true
     elsif @skipping
-      if name === 'ifeval'
-        return true unless no_target && text && (EvalExpressionRx.match? text.strip)
-      elsif no_target
-        return true
-      end
+      # NOTE ifeval always opens a conditional region, even if it has a target or its expression is malformed
+      return true if no_target && name != 'ifeval'
       skip = false
     else
       # QUESTION any way to wrap ifdef & ifndef logic up together?
@@ -948,22 +945,21 @@ class PreprocessorReader < Reader
           skip = @document.attributes.key? target
         end
       when 'ifeval'
-        if no_target
-          # the text in brackets must match a conditional expression
-          if text && EvalExpressionRx =~ text.strip
-            # NOTE assignments must happen before call to resolve_expr_val for compatibility with Opal
-            lhs = $1
-            # regex enforces a restricted set of math-related operations (==, !=, <=, >=, <, >)
-            op = $2
-            rhs = $3
-            skip = ((resolve_expr_val lhs).send op, (resolve_expr_val rhs)) ? false : true rescue true
-          else
-            logger.error message_with_context %(malformed preprocessor directive - #{text ? 'invalid expression' : 'missing expression'}: ifeval::[#{text}]), source_location: cursor
-            return true
-          end
+        unless no_target
+          logger.info { message_with_context %(target on preprocessor directive has no effect and should be removed (reserved for future use): ifeval::#{target}[#{text}]), source_location: cursor }
+        end
+        # the text in brackets must match a conditional expression
+        if text && EvalExpressionRx =~ text.strip
+          # NOTE assignments must happen before call to resolve_expr_val for compatibility with Opal
+          lhs = $1
+          # regex enforces a restricted set of math-related operations (==, !=, <=, >=, <, >)
+          op = $2
+          rhs = $3
+          skip = ((resolve_expr_val lhs).send op, (resolve_expr_val rhs)) ? false : true rescue true
         else
-          logger.error message_with_context %(malformed preprocessor directive - target not permitted: ifeval::#{target}[#{text}]), source_location: cursor
-          return true
+          logger.warn message_with_context %(malformed preprocessor directive - #{text && !text.strip.empty? ? 'invalid expression' : 'missing expression'}: ifeval::#{target}[#{text}]), source_location: cursor
+          # a malformed expression evaluates to false
+          skip = true
         end
       end
     end

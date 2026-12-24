@@ -2879,51 +2879,106 @@ class ReaderTest < Minitest::Test
         assert_equal 'One ring to rule them all!', (lines * Asciidoctor::LF)
       end
 
-      test 'should log error if ifeval has target' do
-        input = <<~'EOS'
-        ifeval::target[1 == 1]
-        content
-        EOS
+      test 'should ignore target on ifeval directive and log info message' do
+        {
+          'ifeval::whatever[1 == 1]' => %w(before guarded after),
+          'ifeval::whatever[1 == 2]' => %w(before after),
+          'ifeval::{foo}[1 == 1]' => %w(before guarded after),
+        }.each do |directive, expected|
+          input = <<~EOS
+          before
+          #{directive}
+          guarded
+          endif::[]
+          after
+          EOS
 
-        using_memory_logger do |logger|
-          doc = Asciidoctor::Document.new input
-          reader = doc.reader
-          lines = []
-          lines << reader.read_line while reader.has_more_lines?
-          assert_equal 'content', (lines * Asciidoctor::LF)
-          assert_message logger, :ERROR, '~<stdin>: line 1: malformed preprocessor directive - target not permitted: ifeval::target[1 == 1]', Hash
+          using_memory_logger :INFO do |logger|
+            result = (Asciidoctor::Document.new input, attributes: { 'foo' => 'bar' }).reader.read_lines
+            assert_equal expected, result
+            assert_message logger, :INFO, %(<stdin>: line 2: target on preprocessor directive has no effect and should be removed (reserved for future use): #{directive}), Hash
+          end
         end
       end
 
-      test 'should log error if ifeval has invalid expression' do
-        input = <<~'EOS'
-        ifeval::[1 | 2]
-        content
-        EOS
+      test 'should log warning and exclude guarded lines if expression of ifeval directive is malformed' do
+        {
+          'ifeval::[]' => 'missing expression',
+          'ifeval::[ ]' => 'missing expression',
+          'ifeval::[1]' => 'invalid expression',
+          'ifeval::[1 = 1]' => 'invalid expression',
+          'ifeval::[1 | 2]' => 'invalid expression',
+        }.each do |directive, reason|
+          input = <<~EOS
+          before
+          #{directive}
+          guarded
+          endif::[]
+          after
+          EOS
 
-        using_memory_logger do |logger|
-          doc = Asciidoctor::Document.new input
-          reader = doc.reader
-          lines = []
-          lines << reader.read_line while reader.has_more_lines?
-          assert_equal 'content', (lines * Asciidoctor::LF)
-          assert_message logger, :ERROR, '~<stdin>: line 1: malformed preprocessor directive - invalid expression: ifeval::[1 | 2]', Hash
+          using_memory_logger :INFO do |logger|
+            result = (Asciidoctor::Document.new input).reader.read_lines
+            assert_equal %w(before after), result
+            assert_message logger, :WARN, %(<stdin>: line 2: malformed preprocessor directive - #{reason}: #{directive}), Hash
+          end
         end
       end
 
-      test 'should log error if ifeval is missing expression' do
+      test 'should log info message and warning if ifeval directive has target and malformed expression' do
         input = <<~'EOS'
+        before
+        ifeval::whatever[]
+        guarded
+        endif::[]
+        after
+        EOS
+
+        using_memory_logger :INFO do |logger|
+          result = (Asciidoctor::Document.new input).reader.read_lines
+          assert_equal %w(before after), result
+          assert_messages logger, [
+            [:INFO, '<stdin>: line 2: target on preprocessor directive has no effect and should be removed (reserved for future use): ifeval::whatever[]', Hash],
+            [:WARN, '<stdin>: line 2: malformed preprocessor directive - missing expression: ifeval::whatever[]', Hash],
+          ]
+        end
+      end
+
+      test 'should close enclosing conditional region with its own endif if nested ifeval directive has target or malformed expression' do
+        %w(ifeval::whatever[1==1] ifeval::[]).each do |directive|
+          input = <<~EOS
+          ifdef::asciidoctor-version[]
+          before
+          #{directive}
+          guarded
+          endif::[]
+          after
+          endif::asciidoctor-version[]
+          last
+          EOS
+
+          using_memory_logger do |logger|
+            result = (Asciidoctor::Document.new input).reader.read_lines
+            assert_equal (directive == 'ifeval::[]' ? %w(before after last) : %w(before guarded after last)), result
+            refute(logger.messages.any? {|entry| entry[:severity] == :ERROR })
+          end
+        end
+      end
+
+      test 'should log error if ifeval directive with malformed expression is not terminated' do
+        input = <<~'EOS'
+        before
         ifeval::[]
-        content
+        guarded
         EOS
 
         using_memory_logger do |logger|
-          doc = Asciidoctor::Document.new input
-          reader = doc.reader
-          lines = []
-          lines << reader.read_line while reader.has_more_lines?
-          assert_equal 'content', (lines * Asciidoctor::LF)
-          assert_message logger, :ERROR, '~<stdin>: line 1: malformed preprocessor directive - missing expression: ifeval::[]', Hash
+          result = (Asciidoctor::Document.new input).reader.read_lines
+          assert_equal %w(before), result
+          assert_messages logger, [
+            [:WARN, '<stdin>: line 2: malformed preprocessor directive - missing expression: ifeval::[]', Hash],
+            [:ERROR, '<stdin>: line 3: detected unterminated preprocessor conditional directive: ifeval::[]', Hash],
+          ]
         end
       end
 
@@ -2960,20 +3015,24 @@ class ReaderTest < Minitest::Test
         end
       end
 
-      test 'should not warn about invalid ifeval preprocessor directive if already skipping' do
-        input = <<~'EOS'
-        ifdef::attribute-not-set[]
-        foo
-        ifeval::[]
-        bar
-        endif::[]
-        baz
-        EOS
+      test 'should track ifeval directive with target or malformed expression without logging message if already skipping' do
+        %w(ifeval::[] ifeval::[1] ifeval::whatever[1==1] ifeval::whatever[]).each do |directive|
+          input = <<~EOS
+          ifdef::attribute-not-set[]
+          foo
+          #{directive}
+          bar
+          endif::[]
+          still skipped
+          endif::[]
+          baz
+          EOS
 
-        using_memory_logger do |logger|
-          result = (Asciidoctor::Document.new input).reader.read
-          assert_equal 'baz', result
-          assert_empty logger
+          using_memory_logger :INFO do |logger|
+            result = (Asciidoctor::Document.new input).reader.read
+            assert_equal 'baz', result
+            assert_empty logger
+          end
         end
       end
 

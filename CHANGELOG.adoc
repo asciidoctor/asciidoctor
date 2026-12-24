@@ -64,6 +64,7 @@ Compliance::
   * Add seemingly meaningless referrerpolicy="strict-origin-when-cross-origin" attribute to iframe of embedded YouTube video (#4711)
   * Include keywords in info element of DocBook output (#4866)
   * Enforce that `compat-mode` is a header only attribute (#4898)
+  * Always open conditional region for `ifeval` directive; ignore target and log info message; exclude guarded lines and log warning if expression is malformed (#4923) (*@jssrom*)
 
 Improvements::
 
