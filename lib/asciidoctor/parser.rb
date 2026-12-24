@@ -220,7 +220,7 @@ class Parser
     end
     if (manname = doc_attrs['manname']) && doc_attrs['manpurpose']
       doc_attrs['manname-title'] ||= 'Name'
-      doc_attrs['mannames'] = [manname]
+      doc_attrs['mannames'] = [(manname = ::File.basename manname)]
       if document.backend == 'manpage'
         doc_attrs['docname'] = manname
         doc_attrs['outfilesuffix'] = %(.#{manvolnum})
@@ -240,9 +240,9 @@ class Parser
               manname = document.sub_attributes manname
             end
             if manname.include? ','
-              manname = (mannames = (manname.split ',').map {|n| n.lstrip })[0]
+              manname = (mannames = (manname.split ',').map {|n| ::File.basename n.lstrip })[0]
             else
-              mannames = [manname]
+              mannames = [(manname = ::File.basename manname)]
             end
             if (manpurpose = $2).include? ATTR_REF_HEAD
               manpurpose = document.sub_attributes manpurpose
