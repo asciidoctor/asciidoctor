@@ -556,17 +556,23 @@ context 'Invoker' do
 
     == NAME
 
-    eve, islifeform, ../../../../tmp/signoflife - analyzes an image to determine if it's a picture of a life form
+    ../eve, islifeform, ../../../../tmp/signoflife - analyzes an image to determine if it's a picture of a life form
 
     == SYNOPSIS
 
     *eve* ['OPTION']... 'FILE'...
+
+    == ANALYSIS
+
+    docname: {docname}
     EOS
 
     begin
       invoke_cli(%W(-b manpage -o #{outfile_1}), '-') { input }
       assert_path_exists outfile_1
-      assert_includes (File.read outfile_1, mode: Asciidoctor::FILE_READ_MODE), 'eve, islifeform, signoflife'
+      outfile_1_contents = File.read outfile_1, mode: Asciidoctor::FILE_READ_MODE
+      assert_includes outfile_1_contents, 'eve, islifeform, signoflife'
+      assert_includes outfile_1_contents, 'docname: eve'
       assert_path_exists outfile_2
       assert_equal '.so eve.1', (File.read outfile_2, mode: Asciidoctor::FILE_READ_MODE).chomp
       assert_path_exists outfile_3
