@@ -634,7 +634,7 @@ allbox tab(:);'
     end
   end
 
-  # NOTE use fake XML elements to prevent creating artificial word boundaries
+  # NOTE use pseudo-XML tags to avoid mangling word boundaries
   def convert_inline_quoted node
     case node.type
     when :emphasis
@@ -644,9 +644,9 @@ allbox tab(:);'
     when :monospaced
       %[<#{ESC_BS}f(CR>#{node.text}</#{ESC_BS}fP>]
     when :single
-      %[<#{ESC_BS}(oq>#{node.text}</#{ESC_BS}(cq>]
+      %(&#8216;#{node.text}&#8217;)
     when :double
-      %[<#{ESC_BS}(lq>#{node.text}</#{ESC_BS}(rq>]
+      %(&#8220;#{node.text}&#8221;)
     else
       node.text
     end
