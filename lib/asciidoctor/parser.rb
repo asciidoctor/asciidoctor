@@ -211,7 +211,10 @@ class Parser
   # returns Nothing
   def self.parse_manpage_header reader, document, block_attributes, header_only = false
     if ManpageTitleVolnumRx =~ (doc_attrs = document.attributes)['doctitle']
-      doc_attrs['manvolnum'] = manvolnum = $2
+      if (manvolnum = (Helpers.basename $2).strip).empty?
+        manvolnum = '1'
+      end
+      doc_attrs['manvolnum'] = manvolnum
       doc_attrs['mantitle'] = (((mantitle = $1).include? ATTR_REF_HEAD) ? (document.sub_attributes mantitle) : mantitle).downcase
     else
       logger.error message_with_context 'non-conforming manpage title', source_location: (reader.cursor_at_line 1)
@@ -221,7 +224,7 @@ class Parser
     end
     if (manname = doc_attrs['manname']) && doc_attrs['manpurpose']
       doc_attrs['manname-title'] ||= 'Name'
-      doc_attrs['mannames'] = [(manname = ::File.basename manname)]
+      doc_attrs['mannames'] = [(manname = Helpers.basename manname)]
       if document.backend == 'manpage'
         doc_attrs['docname'] = manname
         doc_attrs['outfilesuffix'] = %(.#{manvolnum})
@@ -241,9 +244,9 @@ class Parser
               manname = document.sub_attributes manname
             end
             if manname.include? ','
-              manname = (mannames = (manname.split ',').map {|n| ::File.basename n.lstrip })[0]
+              manname = (mannames = (manname.split ',').map {|n| Helpers.basename n.lstrip })[0]
             else
-              mannames = [(manname = ::File.basename manname)]
+              mannames = [(manname = Helpers.basename manname)]
             end
             if (manpurpose = $2).include? ATTR_REF_HEAD
               manpurpose = document.sub_attributes manpurpose
