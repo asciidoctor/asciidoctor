@@ -904,7 +904,7 @@ class Parser
           # this should only happen if there's a misconfiguration
           raise %(Unsupported block type #{block_context} at #{reader.cursor})
         end
-        unless (content_model = (ext_config = block_extension.config)[:content_model]) == :skip
+        unless (content_model = (ext_config = block_extension.config)[:content_model] || :skip) == :skip
           unless (positional_attrs = ext_config[:positional_attrs] || ext_config[:pos_attrs]).nil_or_empty?
             AttributeList.rekey attributes, [nil] + positional_attrs
           end

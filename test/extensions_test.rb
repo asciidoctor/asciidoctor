@@ -1078,6 +1078,32 @@ context 'Extensions' do
       end
     end
 
+    test 'should reset content model to default if value is nil' do
+      input = <<~'EOS'
+      [ex]
+      ====
+      example
+      ====
+      EOS
+      begin
+        Asciidoctor::Extensions.register do
+          block :ex do
+            on_context :example
+            content_model :simple
+            content_model nil
+            process do |parent, _, attrs|
+              create_block parent, :open, nil, attrs
+            end
+          end
+        end
+
+        output = convert_string_to_embedded input
+        assert_css '.openblock .paragraph', output, 1
+      ensure
+        Asciidoctor::Extensions.unregister_all
+      end
+    end
+
     test 'should invoke processor for custom block macro' do
       input = 'snippet::12345[mode=edit]'
 
