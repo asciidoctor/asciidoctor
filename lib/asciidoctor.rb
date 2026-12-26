@@ -173,6 +173,10 @@ module Asciidoctor
     # AsciiDoc syntax and behavior.
     # Compliance value: false
     define :markdown_syntax, true
+
+    # Limit the depth of block nesting
+    # Compliance value: n/a
+    define :maximum_block_depth, 64
   end
 
   # The absolute root directory of the Asciidoctor RubyGem

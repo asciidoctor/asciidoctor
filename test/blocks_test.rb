@@ -2302,6 +2302,137 @@ This is just an open block.
     end
   end
 
+  context 'Nesting limit' do
+    test 'restrict depth of delimited blocks that have like delimiters' do
+      input = <<~'EOS'
+      ====
+      content
+      ======
+      content
+      ========
+      content
+      ==========
+      content
+      ==========
+      ========
+      ======
+      ====
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+      begin
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        doc = document_from_string input
+        assert_equal 3, (doc.find_by context: :example).size
+        assert_message @logger, :ERROR, '<stdin>: line 7: maximum block depth of 3 exceeded', Hash
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+      end
+    end
+
+    test 'process leaf delimited block at maximum block depth' do
+      input = <<~'EOS'
+      ====
+      content
+      ======
+      content
+      ========
+      content
+
+      ----
+      content
+      ----
+      ========
+      ======
+      ====
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+      begin
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        doc = document_from_string input
+        assert_equal 1, (doc.find_by context: :listing).size
+        assert_empty @logger
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+      end
+    end
+
+    test 'restrict depth of delimited blocks for blocks in AsciiDoc table cell' do
+      input = <<~'EOS'
+      ====
+      content
+      |===
+      a|
+      ****
+      content
+      --
+      more content
+      --
+      ****
+      |===
+      ====
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+      begin
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        doc = document_from_string input
+        assert_empty doc.find_by context: :open
+        assert_message @logger, :ERROR, '<stdin>: line 7: maximum block depth of 3 exceeded', Hash
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+      end
+    end
+
+    test 'restrict depth of list blocks of like type' do
+      input = <<~'EOS'
+      * one
+      ** two
+      *** three
+      **** four
+      * one again
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+      begin
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        output = (doc = document_from_string input).convert
+        assert_equal 4, (doc.find_by context: :list_item).size
+        refute_includes output, 'four'
+        assert_includes output, 'one again'
+        assert_message @logger, :ERROR, '<stdin>: line 4: maximum block depth of 3 exceeded', Hash
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+      end
+    end
+
+    test 'restrict depth of list blocks of mixed types' do
+      input = <<~'EOS'
+      * one
+      ** two
+      *** three
+
+      term:: desc
+      +
+      block
+
+      * one again
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+      begin
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        output = (doc = document_from_string input).convert
+        assert_equal 4, (doc.find_by context: :list_item).size
+        assert_includes output, 'one again'
+        assert_message @logger, :ERROR, '<stdin>: line 5: maximum block depth of 3 exceeded', Hash
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+      end
+    end
+  end
+
   context 'Metadata' do
     test 'block title above section gets carried over to first block in section' do
       input = <<~'EOS'
