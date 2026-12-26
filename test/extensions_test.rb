@@ -2334,5 +2334,140 @@ context 'Extensions' do
       assert_xpath '/div[@class="olist"]/ol/li[@id="santa-list-dan"][@class="naughty"]', output, 1
       assert_xpath '/div[@class="olist"]/ol/li[not(@id)][not(@class)]/p[text()="Sarah"]', output, 1
     end
+
+    test 'keep custom delimited block with simple content model at maximum block depth' do
+      input = <<~'EOS'
+      ====
+      content
+      ======
+      content
+      ========
+      content
+
+      [custom]
+      --
+      custom block content
+      --
+      ========
+      ======
+      ====
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+
+      begin
+        Asciidoctor::Extensions.register do
+          block :custom do
+            on_context :open
+            content_model :simple
+            process do |parent, reader, attrs|
+              create_paragraph parent, reader.read_lines, attrs
+            end
+          end
+        end
+
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        using_memory_logger :ERROR do |logger|
+          output = Asciidoctor.convert input
+          assert_includes output, 'custom block content'
+          assert_empty logger
+        end
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+        Asciidoctor::Extensions.unregister_all
+      end
+    end
+
+    test 'drop custom delimited block with compound content model at maximum block depth' do
+      input = <<~'EOS'
+      ====
+      content
+      ======
+      content
+      ========
+      content
+
+      [custom]
+      --
+      content
+      --
+      ========
+      ======
+      ====
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+
+      begin
+        Asciidoctor::Extensions.register do
+          block :custom do
+            on_context :open
+            content_model :compound
+            process do |parent, _reader, attrs|
+              create_block parent, :open, ['should not be invoked'], attrs
+            end
+          end
+        end
+
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        using_memory_logger :ERROR do |logger|
+          output = Asciidoctor.convert input
+          refute_includes output, 'should not be invoked'
+          assert_message logger, :ERROR, '<stdin>: line 9: maximum block depth of 3 exceeded', Hash
+        end
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+        Asciidoctor::Extensions.unregister_all
+      end
+    end
+
+    test 'drop children of custom delimited block with simple content model at maximum block depth' do
+      input = <<~'EOS'
+      ====
+      content
+      ======
+      content
+      ========
+      content
+
+      [custom]
+      ==========
+      [custom]
+      --
+      custom block content
+      --
+      ==========
+      ========
+      ======
+      ====
+      EOS
+
+      old_maximum_block_depth = Asciidoctor::Compliance.maximum_block_depth
+
+      begin
+        Asciidoctor::Extensions.register do
+          block :custom do
+            on_contexts :open, :example
+            content_model :simple
+            process do |parent, reader, attrs|
+              container = create_block parent, :open, nil, attrs
+              parse_content container, reader.read_lines
+              container
+            end
+          end
+        end
+
+        Asciidoctor::Compliance.maximum_block_depth = 3
+        using_memory_logger :ERROR do |logger|
+          output = Asciidoctor.convert input
+          assert_css '.openblock', output, 1
+          refute_includes output, 'custom block content'
+          assert_message logger, :ERROR, '~maximum block depth of 3 exceeded', Hash
+        end
+      ensure
+        Asciidoctor::Compliance.maximum_block_depth = old_maximum_block_depth
+        Asciidoctor::Extensions.unregister_all
+      end
+    end
   end
 end
