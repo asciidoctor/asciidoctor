@@ -454,16 +454,19 @@ module Substitutors
                 end
               end
               attrs['terms'] = terms
-              if (see_also = attrs['see-also'])
+              if (see = attrs['see'])
+                assoc = { see: see }
+              elsif (see_also = attrs['see-also'])
                 attrs['see-also'] = (see_also.include? ',') ? (see_also.split ',').map {|item| item.lstrip } : [see_also]
+                assoc = { see_also: attrs['see-also'] }
               end
             else
-              attrs = { 'terms' => [attrlist] }
+              attrs = { 'terms' => (terms = [attrlist]) }
             end
           else
-            attrs = { 'terms' => (split_simple_csv attrlist) }
+            attrs = { 'terms' => (terms = split_simple_csv attrlist) }
           end
-          (Inline.new self, :indexterm, nil, attributes: attrs).convert
+          (Inline.new self, :indexterm, nil, id: (doc.register :indexterms, [terms, self, assoc]), attributes: attrs).convert
         when 'indexterm2'
           # honor the escape
           next $&.slice 1, $&.length if $&.start_with? RS
@@ -471,11 +474,16 @@ module Substitutors
           # indexterm2:[Tigers]
           if (term = normalize_text $2, true, true).include? '='
             term = (attrs = (AttributeList.new term, self).parse)[1] || (attrs = nil) || term
-            if attrs && (see_also = attrs['see-also'])
-              attrs['see-also'] = (see_also.include? ',') ? (see_also.split ',').map {|item| item.lstrip } : [see_also]
+            if attrs
+              if (see = attrs['see'])
+                assoc = { see: see }
+              elsif (see_also = attrs['see-also'])
+                attrs['see-also'] = (see_also.include? ',') ? (see_also.split ',').map {|item| item.lstrip } : [see_also]
+                assoc = { see_also: attrs['see-also'] }
+              end
             end
           end
-          (Inline.new self, :indexterm, term, attributes: attrs, type: :visible).convert
+          (Inline.new self, :indexterm, term, id: (doc.register :indexterms, [term, self, assoc]), attributes: attrs, type: :visible).convert
         else
           encl_text = $3
           # honor the escape
@@ -505,26 +513,30 @@ module Substitutors
               if term.include? ' &gt;&gt; '
                 term, _, see = term.partition ' &gt;&gt; '
                 attrs = { 'see' => see }
+                assoc = { see: see }
               elsif term.include? ' &amp;&gt; '
                 term, *see_also = term.split ' &amp;&gt; '
                 attrs = { 'see-also' => see_also }
+                assoc = { see_also: see_also }
               end
             end
-            subbed_term = (Inline.new self, :indexterm, term, attributes: attrs, type: :visible).convert
+            subbed_term = (Inline.new self, :indexterm, term, id: (doc.register :indexterms, [term, self, assoc]), attributes: attrs, type: :visible).convert
           else
-            # (((Tigers,Big cats)))
             attrs = {}
+            # (((Tigers,Big cats)))
             if (terms = normalize_text encl_text, true).include? ';&'
               if terms.include? ' &gt;&gt; '
                 terms, _, see = terms.partition ' &gt;&gt; '
                 attrs['see'] = see
+                assoc = { see: see }
               elsif terms.include? ' &amp;&gt; '
                 terms, *see_also = terms.split ' &amp;&gt; '
                 attrs['see-also'] = see_also
+                assoc = { see_also: see_also }
               end
             end
-            attrs['terms'] = split_simple_csv terms
-            subbed_term = (Inline.new self, :indexterm, nil, attributes: attrs).convert
+            attrs['terms'] = terms = split_simple_csv terms
+            subbed_term = (Inline.new self, :indexterm, nil, id: (doc.register :indexterms, [terms, self, assoc]), attributes: attrs).convert
           end
           before ? %(#{before}#{subbed_term}#{after}) : subbed_term
         end
