@@ -117,6 +117,7 @@ Bug Fixes::
   * Allow extensions to omit the `submenus` attribute on inline menu node (#4930) (@akzarma)
   * Fix lineno of blocks in dlist item preceded by blank lines when sourcemap is enabled (#4913)
   * Handle nested font styles in manpage output; use `\fR` to reset font (#4875)
+  * Escape double quote characters in quoted text in manpage output (#4938)
 
 == 2.0.26 (2025-10-24) - @mojavelinux
 

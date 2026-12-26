@@ -201,6 +201,29 @@ context 'Manpage' do
       assert_match %r/^\.SH "B \[A\]"$/, output
     end
 
+    test 'should escape double quotes in titles, header fields, and text' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER.sub 'Command Manual', 'The "Command" Manual'}
+
+      ."Quoted" text in paragraph title
+      Say "hello".
+
+      .Admonition title with "quoted" text
+      NOTE: Text.
+
+      == "Special" options
+
+      [discrete]
+      == Really "special" stuff
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage, standalone: true
+      assert_includes output, '"Command 1.2.3" "The \(dqCommand\(dq Manual"'
+      assert_includes output, '.B "Quoted" text in paragraph title'
+      assert_includes output, 'Say "hello".'
+      assert_includes output, '.SH "\(dqSPECIAL\(dq OPTIONS'
+      assert_includes output, '.SS "Really \(dqspecial\(dq stuff"'
+    end
+
     test 'should define default linkstyle' do
       input = SAMPLE_MANPAGE_HEADER
       output = Asciidoctor.convert input, backend: :manpage, standalone: true
@@ -836,6 +859,16 @@ context 'Manpage' do
       EOS
       output = Asciidoctor.convert input, backend: :manpage
       assert_includes output, '.URL "example.com" "\f(CRmono \f(CIitalic\f(CR mono\fR" ""'
+    end
+
+    test 'should not escape double quotes around arguments of URL macro' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      See https://example.org[the "example" site].
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_includes output, %[See \\c\n.URL "https://example.org" "the \\(dqexample\\(dq site" "."]
     end
   end
 
