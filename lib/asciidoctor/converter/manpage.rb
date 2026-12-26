@@ -18,17 +18,18 @@ class Converter::ManPageConverter < Converter::Base
   ESC = ?\u001b # troff leader marker
   ESC_BS = %(#{ESC}\\) # escaped backslash (indicates troff formatting sequence)
   ESC_FS = %(#{ESC}.)  # escaped full stop (indicates troff macro)
+  FONT_STYLE_ORDER = { 'C' => 0, 'B' => 1, 'I' => 2 }.freeze
 
+  FontTagRx = %r(<(/?)#{ESC}\\f([BCI])>(?=<\1#{ESC}\\f[BCI]>())?)
   LiteralBackslashRx = /\A\\|(#{ESC})?\\/
   LeadingPeriodRx = /^\./
   EscapedMacroRx = /^(?:#{ESC}\\c\n)?#{ESC}\.((?:URL|MTO) "#{CC_ANY}*?" "#{CC_ANY}*?" )( |[^\s]*)(#{CC_ANY}*?)(?: *#{ESC}\\c)?$/
   MalformedEscapedMacroRx = /(#{ESC}\\c) (#{ESC}\.(?:URL|MTO) )/
-  MockMacroRx = %r(</?(#{ESC}\\[^>]+)>)
   EmDashCharRefRx = /&#8212;(?:&#8203;)?/
   EllipsisCharRefRx = /&#8230;(?:&#8203;)?/
   WrappedIndentRx = /#{CG_BLANK}*#{LF}#{CG_BLANK}*/
   XMLMarkupRx = /&#?[a-z\d]+;|</
-  PCDATAFilterRx = %r((&#?[a-z\d]+;|<#{ESC}\\f\(CR.*?</#{ESC}\\fP>|<[^>]+>)|([^&<]+))
+  PCDATAFilterRx = %r((&#?[a-z\d]+;|<#{ESC}\\fC>.*?</#{ESC}\\fC>|<[^>]+>)|([^&<]+))
 
   def initialize backend, opts = {}
     @backend = backend
@@ -594,11 +595,11 @@ allbox tab(:);'
   end
 
   def convert_inline_button node
-    %(<#{ESC_BS}fB>[#{ESC_BS}0#{node.text}#{ESC_BS}0]</#{ESC_BS}fP>)
+    %(<#{ESC_BS}fB>[#{ESC_BS}0#{node.text}#{ESC_BS}0]</#{ESC_BS}fB>)
   end
 
   def convert_inline_callout node
-    %(<#{ESC_BS}fB>(#{node.text})<#{ESC_BS}fP>)
+    %(<#{ESC_BS}fB>(#{node.text})<#{ESC_BS}fB>)
   end
 
   def convert_inline_footnote node
@@ -618,19 +619,19 @@ allbox tab(:);'
   end
 
   def convert_inline_kbd node
-    %[<#{ESC_BS}f(CR>#{(keys = node.attr 'keys').size == 1 ? keys[0] : (keys.join "#{ESC_BS}0+#{ESC_BS}0")}</#{ESC_BS}fP>]
+    %[<#{ESC_BS}fC>#{(keys = node.attr 'keys').size == 1 ? keys[0] : (keys.join "#{ESC_BS}0+#{ESC_BS}0")}</#{ESC_BS}fC>]
   end
 
   def convert_inline_menu node
     caret = %[#{ESC_BS}0#{ESC_BS}(fc#{ESC_BS}0]
     menu = node.attr 'menu'
     if !(submenus = node.attr 'submenus').nil_or_empty?
-      submenu_path = submenus.map {|item| %(<#{ESC_BS}fI>#{item}</#{ESC_BS}fP>) }.join caret
-      %(<#{ESC_BS}fI>#{menu}</#{ESC_BS}fP>#{caret}#{submenu_path}#{caret}<#{ESC_BS}fI>#{node.attr 'menuitem'}</#{ESC_BS}fP>)
+      submenu_path = submenus.map {|item| %(<#{ESC_BS}fI>#{item}</#{ESC_BS}fI>) }.join caret
+      %(<#{ESC_BS}fI>#{menu}</#{ESC_BS}fI>#{caret}#{submenu_path}#{caret}<#{ESC_BS}fI>#{node.attr 'menuitem'}</#{ESC_BS}fI>)
     elsif (menuitem = node.attr 'menuitem')
-      %(<#{ESC_BS}fI>#{menu}#{caret}#{menuitem}</#{ESC_BS}fP>)
+      %(<#{ESC_BS}fI>#{menu}#{caret}#{menuitem}</#{ESC_BS}fI>)
     else
-      %(<#{ESC_BS}fI>#{menu}</#{ESC_BS}fP>)
+      %(<#{ESC_BS}fI>#{menu}</#{ESC_BS}fI>)
     end
   end
 
@@ -638,11 +639,11 @@ allbox tab(:);'
   def convert_inline_quoted node
     case node.type
     when :emphasis
-      %(<#{ESC_BS}fI>#{node.text}</#{ESC_BS}fP>)
+      %(<#{ESC_BS}fI>#{node.text}</#{ESC_BS}fI>)
     when :strong
-      %(<#{ESC_BS}fB>#{node.text}</#{ESC_BS}fP>)
+      %(<#{ESC_BS}fB>#{node.text}</#{ESC_BS}fB>)
     when :monospaced
-      %[<#{ESC_BS}f(CR>#{node.text}</#{ESC_BS}fP>]
+      %(<#{ESC_BS}fC>#{node.text}</#{ESC_BS}fC>)
     when :single
       %(&#8216;#{node.text}&#8217;)
     when :double
@@ -701,7 +702,7 @@ allbox tab(:);'
     else
       str = str.tr_s WHITESPACE, ' '
     end
-    str = str.
+    str = (resolve_font_tags str).
       gsub(LiteralBackslashRx) { $1 ? $& : '\\(rs' }. # literal backslash (not a troff escape sequence)
       gsub(EllipsisCharRefRx, '.\|.\|.'). # horizontal ellipsis (emulate appearance)
       gsub(LeadingPeriodRx, '\\\&.'). # leading . is used in troff for macro call or other formatting; replace with \&.
@@ -729,11 +730,52 @@ allbox tab(:);'
       gsub('&#8203;', '\:').   # zero width space
       gsub('&amp;', '&').      # literal ampersand (NOTE must take place after any other replacement that includes &)
       gsub('\'', '\*(Aq').     # apostrophe / neutral single quote
-      gsub(MockMacroRx, '\1'). # mock boundary
       gsub(ESC_BS, '\\').      # unescape troff backslash (NOTE update if more escapes are added)
       gsub(ESC_FS, '.').       # unescape full stop in troff commands (NOTE must take place after gsub(LeadingPeriodRx))
       rstrip                   # strip trailing space
     opts[:append_newline] ? %(#{str}#{LF}) : str
+  end
+
+  def resolve_font_tags str
+    return str unless str.include? %(<#{ESC_BS}f)
+    current_font = 'R'
+    style_stack = []
+    str = str.gsub FontTagRx do
+      close = $1 == '/'
+      style = $2
+      defer = $3
+      if close
+        if (last_entry = style_stack.pop) != style && (last_entry || (defer = '') != '')
+          (idx = style_stack.index style) ? (style_stack.delete_at idx) : (defer = '')
+          style_stack << last_entry
+        end
+      else
+        style_stack << style
+      end
+      next '' if defer
+      if style_stack.empty?
+        next_font = 'R'
+        single_code = true
+      elsif style_stack.size == 1
+        next_font = style_stack[0]
+        single_code = true
+      else
+        next_font = style_stack.uniq.sort_by {|s| FONT_STYLE_ORDER[s] }.join
+        single_code = next_font.size == 1
+      end
+      next '' if next_font == current_font
+      close ||= current_font != 'R'
+      current_font = next_font
+      if single_code
+        result = next_font == 'R' ? '' : %(#{ESC_BS}f#{next_font == 'C' ? '(CR' : next_font})
+      elsif next_font.length > 2
+        result = %(#{ESC_BS}f[#{next_font}])
+      else
+        result = %[#{ESC_BS}f(#{next_font}]
+      end
+      close ? %(#{ESC_BS}fP) + result : result
+    end
+    current_font == 'R' ? str : %(#{str}#{ESC_BS}fR)
   end
 
   def uppercase_pcdata string
