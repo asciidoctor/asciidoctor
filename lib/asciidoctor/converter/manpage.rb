@@ -56,7 +56,7 @@ class Converter::ManPageConverter < Converter::Base
 .\\"  Language: English
 .\\")
     # TODO add document-level setting to disable capitalization of manname
-    result << %(.TH "#{manify manname.upcase}" "#{manvolnum}" "#{docdate}" "#{mansource ? (manify mansource) : '\ \&'}" "#{manmanual ? (manify manmanual) : '\ \&'}")
+    result << %(.TH "#{manify manname.upcase, quoted: true}" "#{manvolnum}" "#{docdate}" "#{mansource ? (manify mansource, quoted: true) : '\ \&'}" "#{manmanual ? (manify manmanual, quoted: true) : '\ \&'}")
     # define portability settings
     # see http://bugs.debian.org/507673
     # see http://lists.gnu.org/archive/html/groff/2009-02/msg00013.html
@@ -145,7 +145,7 @@ class Converter::ManPageConverter < Converter::Base
       macro = 'SH'
       stitle = uppercase_pcdata node.title
     end
-    result << %(.#{macro} "#{manify stitle}"
+    result << %(.#{macro} "#{manify stitle, quoted: true}"
 #{node.content})
     result.join LF
   end
@@ -232,7 +232,7 @@ r lw(\n(.lu*75u/100u).'
   end
 
   def convert_floating_title node
-    %(.SS "#{manify node.title}")
+    %(.SS "#{manify node.title, quoted: true}")
   end
 
   def convert_image node
@@ -703,6 +703,7 @@ r lw(\n(.lu*75u/100u).'
     else
       str = str.tr_s WHITESPACE, ' '
     end
+    str = str.gsub '"', %[#{ESC_BS}(dq] if opts[:quoted]
     str = (resolve_font_tags str)
       .gsub(LiteralBackslashRx) { $1 ? $& : '\\(rs' } # literal backslash (not a troff escape sequence)
       .gsub(EllipsisCharRefRx, '.\|.\|.') # horizontal ellipsis (emulate appearance)
