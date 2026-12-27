@@ -702,7 +702,6 @@ allbox tab(:);'
     else
       str = str.tr_s WHITESPACE, ' '
     end
-    str = str.gsub '"', %[#{ESC_BS}(dq] if opts[:quoted]
     str = (resolve_font_tags str).
       gsub(LiteralBackslashRx) { $1 ? $& : '\\(rs' }. # literal backslash (not a troff escape sequence)
       gsub(EllipsisCharRefRx, '.\|.\|.'). # horizontal ellipsis (emulate appearance)
@@ -734,6 +733,7 @@ allbox tab(:);'
       gsub(ESC_BS, '\\').      # unescape troff backslash (NOTE update if more escapes are added)
       gsub(ESC_FS, '.').       # unescape full stop in troff commands (NOTE must take place after gsub(LeadingPeriodRx))
       rstrip                   # strip trailing space
+    str = str.gsub '"', '\(dq' if opts[:quoted]
     opts[:append_newline] ? %(#{str}#{LF}) : str
   end
 
