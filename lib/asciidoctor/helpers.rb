@@ -232,7 +232,9 @@ module Helpers
   #
   # Returns true if the path has a file extension, false otherwise
   def extname? path
-    (idx = path.rindex '.') && (idx + 1) < path.length && !(path.index '/', idx + 1)
+    return false unless (idx = path.rindex '.')
+    return false if (path.index '/', idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..'))
+    true
   end
 
   # Public: Retrieves the file extension of the specified path. The file extension is the portion of the path in the
@@ -246,16 +248,24 @@ module Helpers
   # Returns the String file extension (with the leading dot included) or the fallback value if the path has no file extension.
   if ::File::ALT_SEPARATOR
     def extname path, fallback = ''
-      if (idx = path.rindex '.') && (idx + 1) < (len = path.length)
-        (path.index '/', idx + 1) || (path.index ::File::ALT_SEPARATOR, idx + 1) ? fallback : (path.slice idx, len)
+      if (idx = path.rindex '.')
+        if (path.index '/', idx + 1) || (path.index (alt_sep = ::File::ALT_SEPARATOR), idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..', alt_sep + '.', alt_sep + '..'))
+          fallback
+        else
+          result
+        end
       else
         fallback
       end
     end
   else
     def extname path, fallback = ''
-      if (idx = path.rindex '.') && (idx + 1) < (len = path.length)
-        (path.index '/', idx + 1) ? fallback : (path.slice idx, len)
+      if (idx = path.rindex '.')
+        if (path.index '/', idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..'))
+          fallback
+        else
+          path.slice idx, path.length
+        end
       else
         fallback
       end
