@@ -205,6 +205,9 @@ module Helpers
 
   # Public: Retrieves the basename of the filename, optionally removing the extension, if present
   #
+  # The basename is always a child filename, which may or may not be a child directory. It cannot be
+  # a parent or self reference.
+  #
   # filename - The String file name to process.
   # drop_ext - A Boolean flag indicating whether to drop the extension
   #            or an explicit String extension to drop (default: nil).
@@ -217,13 +220,24 @@ module Helpers
   #   Helpers.basename 'images/tiger.png', '.png'
   #   # => "tiger"
   #
+  #   Helpers.basename '.png', '.png'
+  #   # => ""
+  #
+  #   Helpers.basename 'dir/..'
+  #   # => ""
+  #
   # Returns the String filename with leading directories removed and, if specified, the extension removed
   def basename filename, drop_ext = nil
+    result = ::File.basename filename
+    return '' if result == '..' || result == '.'
     if drop_ext
-      ::File.basename filename, (drop_ext == true ? (extname filename) : drop_ext)
-    else
-      ::File.basename filename
+      if drop_ext == true
+        (idx = result.rindex '.') && (result = result.slice 0, idx)
+      elsif drop_ext != ''
+        result = result.chomp drop_ext
+      end
     end
+    result
   end
 
   # Public: Returns whether this path has a file extension.
