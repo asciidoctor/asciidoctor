@@ -41,12 +41,20 @@ context 'Helpers' do
     test 'basename should return last file segment' do
       assert_equal 'main.adoc', (Asciidoctor::Helpers.basename 'main.adoc')
       assert_equal 'main.adoc', (Asciidoctor::Helpers.basename 'docs/main.adoc')
+      assert_equal '', (Asciidoctor::Helpers.basename '.')
+      assert_equal '', (Asciidoctor::Helpers.basename '..')
+      assert_equal '', (Asciidoctor::Helpers.basename 'docs/.')
+      assert_equal '', (Asciidoctor::Helpers.basename 'docs/..')
     end
 
     test 'basename should drop extname if requested' do
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.adoc', true)
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.', true)
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.adoc', '.adoc')
+      assert_equal '', (Asciidoctor::Helpers.basename '.', true)
+      assert_equal '', (Asciidoctor::Helpers.basename '..', true)
+      assert_equal '', (Asciidoctor::Helpers.basename 'main/.', true)
+      assert_equal '', (Asciidoctor::Helpers.basename 'main/..', true)
     end
 
     test 'extname? should return whether path contains an extname' do
