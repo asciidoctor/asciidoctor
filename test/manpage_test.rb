@@ -582,6 +582,155 @@ context 'Manpage' do
       assert output.end_with? expected_coda
     end
 
+    test 'should use a tagged paragraph for each description and a separate tag for each term' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      .Options
+      *-h*::
+      *--help*:: Show usage.
+
+      .flag:: Read a setting.
+
+      {empty}:: Body without a visible tag.
+
+      Orphan::
+      EOS
+      expected_coda = <<~'EOS'.chop
+      .B Options
+      .br
+      .RS 0
+      .TP
+      \fB\-h\fR
+      .TQ
+      \fB\-\-help\fR
+      Show usage.
+      .TP
+      \&.flag
+      Read a setting.
+      .TP
+      \&
+      Body without a visible tag.
+      .TP
+      Orphan
+      .RE
+      EOS
+
+      output = Asciidoctor.convert input, backend: :manpage
+      assert output.end_with? expected_coda
+    end
+
+    test 'should keep continuation paragraphs indented and restore the margin after a dlist' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      term:: first paragraph
+      +
+      second paragraph
+      +
+      third paragraph
+
+      outside the list
+      EOS
+      expected_coda = <<~'EOS'.chop
+      .RS 0
+      .TP
+      term
+      first paragraph
+      .IP
+      second paragraph
+      .IP
+      third paragraph
+      .RE
+      .sp
+      outside the list
+      EOS
+
+      output = Asciidoctor.convert input, backend: :manpage
+      assert output.end_with? expected_coda
+    end
+
+    test 'should nest a description list under the body of its parent item' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      outer:: first
+      +
+      inner::: second
+
+      next:: third
+      EOS
+      expected_coda = <<~'EOS'.chop
+      .TP
+      outer
+      first
+      .RS
+      .RS 0
+      .TP
+      inner
+      second
+      .RE
+      .RE
+      .TP
+      next
+      third
+      .RE
+      EOS
+
+      output = Asciidoctor.convert input, backend: :manpage
+      assert output.end_with? expected_coda
+    end
+
+    test 'should not use a link macro as the tag of a tagged paragraph' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      link:https://example.org[Site]:: home page
+
+      normal:: text
+      EOS
+      expected_coda = <<~'EOS'.chop
+      .sp
+      .URL "https://example.org" "Site" ""
+      .RS 4
+      home page
+      .RE
+      .TP
+      normal
+      text
+      .RE
+      EOS
+
+      output = Asciidoctor.convert input, backend: :manpage
+      assert output.end_with? expected_coda
+    end
+
+    test 'should still number questions in a question and answer list' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      [qanda]
+      First?:: Yes.
+
+      Second?:: No.
+      EOS
+      expected_coda = <<~'EOS'.chop
+      .sp
+      1. First?
+      .RS 4
+      Yes.
+      .RE
+      .sp
+      2. Second?
+      .RS 4
+      No.
+      .RE
+      EOS
+
+      output = Asciidoctor.convert input, backend: :manpage
+      assert output.end_with? expected_coda
+    end
+
     test 'should not add extra space before block content if dlist item has no text' do
       input = <<~EOS.chop
       #{SAMPLE_MANPAGE_HEADER}
@@ -591,8 +740,8 @@ context 'Manpage' do
       description
       EOS
       expected_coda = <<~'EOS'.chop
+      .TP
       term
-      .RS 4
       description
       .RE
       EOS

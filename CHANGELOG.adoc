@@ -98,6 +98,7 @@ Improvements::
   * Raise ArgumentError if `:to_dir` is specified and the output filename cannot be derived because docname is unset (#4928)
   * Reset content model of custom block back to default if value is nil; assume content model is :skip if nil on config
   * Helpers.basename returns empty string if final path segment is self or parent directory reference (#4945)
+  * Use tagged paragraphs for description lists in manpage output and emit a separate tag for each term (#4613)
 
 Bug Fixes::
 

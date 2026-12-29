@@ -78,6 +78,25 @@ Converter class:: `Asciidoctor::Converter::ManpageConverter`
 Output format:: groff
 Output file extension:: .\{manvolnum} (e.g., .1)
 
+=== Description lists
+
+Use a description list to document command options.
+To give several options the same description, write each term on its own line.
+
+[source,asciidoc]
+----
+*-h*::
+*--help*:: Print the help message.
++
+The command then exits.
+----
+
+The converter emits a tagged paragraph (`.TP`) for the first term and an additional tag (`.TQ`) for each alias.
+The man page formatter decides whether the description fits beside the last term.
+Additional paragraphs and nested blocks stay indented under the description.
+Terms that expand to multiple input lines, such as a link macro, retain a separate indented description.
+Question and answer lists keep their numbering.
+
 [#generate]
 == Generate a man page
 
