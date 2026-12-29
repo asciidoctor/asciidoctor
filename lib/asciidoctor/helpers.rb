@@ -229,15 +229,14 @@ module Helpers
   # Returns the String filename with leading directories removed and, if specified, the extension removed
   def basename filename, drop_ext = nil
     result = ::File.basename filename
-    return '' if result == '..' || result == '.'
     if drop_ext
       if drop_ext == true
-        (idx = result.rindex '.') && (result = result.slice 0, idx)
+        (idx = result.rindex '.') && !(result.end_with? '.') && (result = result.slice 0, idx)
       elsif drop_ext != ''
         result = result.chomp drop_ext
       end
     end
-    result
+    result == '..' || result == '.' ? '' : result
   end
 
   # Public: Returns whether this path has a file extension.
