@@ -247,7 +247,7 @@ module Helpers
   # Returns true if the path has a file extension, false otherwise
   def extname? path
     return false unless (idx = path.rindex '.')
-    return false if (path.index '/', idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..'))
+    return false if (path.index '/', idx + 1) || (path.end_with? '.')
     true
   end
 
@@ -263,7 +263,7 @@ module Helpers
   if ::File::ALT_SEPARATOR
     def extname path, fallback = ''
       if (idx = path.rindex '.')
-        if (path.index '/', idx + 1) || (path.index (alt_sep = ::File::ALT_SEPARATOR), idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..', alt_sep + '.', alt_sep + '..'))
+        if (path.index '/', idx + 1) || (path.index (alt_sep = ::File::ALT_SEPARATOR), idx + 1) || (path.end_with? '.')
           fallback
         else
           result
@@ -275,7 +275,7 @@ module Helpers
   else
     def extname path, fallback = ''
       if (idx = path.rindex '.')
-        if (path.index '/', idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..'))
+        if (path.index '/', idx + 1) || (path.end_with? '.')
           fallback
         else
           path.slice idx, path.length

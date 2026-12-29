@@ -63,7 +63,7 @@ context 'Helpers' do
       assert Asciidoctor::Helpers.extname? 'path/to/document.adoc'
       refute Asciidoctor::Helpers.extname? 'basename'
       refute Asciidoctor::Helpers.extname? 'include.d/basename'
-      assert Asciidoctor::Helpers.extname? 'path.'
+      refute Asciidoctor::Helpers.extname? 'path.'
       refute Asciidoctor::Helpers.extname? '.'
       refute Asciidoctor::Helpers.extname? '/.'
       refute Asciidoctor::Helpers.extname? '..'
@@ -75,7 +75,7 @@ context 'Helpers' do
       assert_equal '.adoc', (Asciidoctor::Helpers.extname 'path/to/document.adoc')
       assert_equal '', (Asciidoctor::Helpers.extname 'basename')
       assert_equal '', (Asciidoctor::Helpers.extname 'include.d/basename')
-      assert_equal '.', (Asciidoctor::Helpers.extname 'path.')
+      assert_equal '', (Asciidoctor::Helpers.extname 'path.')
       assert_equal '', (Asciidoctor::Helpers.extname '.')
       assert_equal '', (Asciidoctor::Helpers.extname '..')
       assert_equal '', (Asciidoctor::Helpers.extname 'path/.')
