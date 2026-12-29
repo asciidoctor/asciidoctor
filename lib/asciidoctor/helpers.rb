@@ -231,7 +231,7 @@ module Helpers
     result = ::File.basename filename
     if drop_ext
       if drop_ext == true
-        (idx = result.rindex '.') && !(result.end_with? '.') && (result = result.slice 0, idx)
+        (idx = result.rindex '.') && idx + 1 != result.length && (result = result.slice 0, idx)
       elsif drop_ext != ''
         result = result.chomp drop_ext
       end
@@ -246,7 +246,7 @@ module Helpers
   # Returns true if the path has a file extension, false otherwise
   def extname? path
     return false unless (idx = path.rindex '.')
-    return false if (path.index '/', idx + 1) || (path.end_with? '.')
+    return false if (idx += 1) == path.length || (path.index '/', idx)
     true
   end
 
@@ -262,7 +262,7 @@ module Helpers
   if ::File::ALT_SEPARATOR
     def extname path, fallback = ''
       if (idx = path.rindex '.')
-        if (path.index '/', idx + 1) || (path.index (alt_sep = ::File::ALT_SEPARATOR), idx + 1) || (path.end_with? '.')
+        if (idx += 1) == path.length || (path.index '/', idx) || (path.index ::File::ALT_SEPARATOR, idx)
           fallback
         else
           result
@@ -274,10 +274,10 @@ module Helpers
   else
     def extname path, fallback = ''
       if (idx = path.rindex '.')
-        if (path.index '/', idx + 1) || (path.end_with? '.')
+        if (idx += 1) == path.length || (path.index '/', idx)
           fallback
         else
-          path.slice idx, path.length
+          path.slice idx - 1, path.length
         end
       else
         fallback
