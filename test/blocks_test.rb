@@ -3675,6 +3675,7 @@ This is just an open block.
       [
         { 'icons' => '', 'ext' => 'png' },
         { 'icons' => '', 'icontype' => 'jpg', 'ext' => 'jpg' },
+        { 'icons' => '', 'icontype' => '/../jpg', 'ext' => 'jpg' },
         { 'icons' => 'jpg', 'ext' => 'jpg' },
         { 'icons' => 'image', 'ext' => 'png' },
       ].each do |attributes|
