@@ -534,6 +534,7 @@ context 'Extensions' do
       assert_kind_of SampleBlock, extension.instance
       refute extension.instance.frozen?
       assert_kind_of Method, extension.process_method
+      assert_equal :compound, extension.config[:content_model]
     end
 
     test 'should not match block processor for unsupported context' do
@@ -553,6 +554,7 @@ context 'Extensions' do
       assert_kind_of Asciidoctor::Extensions::ProcessorExtension, extension
       assert_kind_of SampleBlockMacro, extension.instance
       assert_kind_of Method, extension.process_method
+      assert_equal :attributes, extension.config[:content_model]
     end
 
     test 'should instantiate inline macro processor' do
@@ -565,6 +567,7 @@ context 'Extensions' do
       assert_kind_of Asciidoctor::Extensions::ProcessorExtension, extension
       assert_kind_of SampleInlineMacro, extension.instance
       assert_kind_of Method, extension.process_method
+      assert_equal :attributes, extension.config[:content_model]
     end
 
     test 'should allow processors to be registered by a string name' do
