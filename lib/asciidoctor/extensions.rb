@@ -304,7 +304,7 @@ module Extensions
     end
 
     def content_model value
-      option :content_model, value
+      option :content_model, (value || (MacroProcessorDsl === self ? :attributes : :compound))
     end
     alias parse_content_as content_model
 
@@ -550,7 +550,6 @@ module Extensions
       else
         @config[:contexts] = @config[:contexts].to_set
       end
-      # QUESTION should the default content model be raw??
       @config[:content_model] ||= :compound
     end
 

@@ -926,7 +926,7 @@ class Parser
         return
       else
         if block_extensions && (block_extension ||= extensions.registered_for_block? block_context, cloaked_context)
-          unless (content_model = (ext_config = block_extension.config)[:content_model]) == :skip
+          unless (content_model = (ext_config = block_extension.config)[:content_model] || :skip) == :skip
             unless (positional_attrs = ext_config[:positional_attrs] || ext_config[:pos_attrs]).nil_or_empty?
               AttributeList.rekey(attributes, [nil] + positional_attrs)
             end
