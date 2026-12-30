@@ -190,12 +190,9 @@ class Parser
       end
       document.register :refs, [doc_id, document] if doc_id
     elsif (author = doc_attrs['author'])
-      author_metadata = process_authors author, true, false
-      author_metadata.delete 'authorinitials' if doc_attrs['authorinitials']
-      doc_attrs.update author_metadata
+      doc_attrs.update remove_overridden_author_attributes (process_authors author, true, false), doc_attrs
     elsif (author = doc_attrs['authors'])
-      author_metadata = process_authors author, true
-      doc_attrs.update author_metadata
+      doc_attrs.update remove_overridden_author_attributes (process_authors author, true), doc_attrs
     else
       doc_attrs['authorcount'] = 0
     end
@@ -1900,8 +1897,8 @@ class Parser
           doc_attrs[key] = document.apply_header_subs val unless doc_attrs.key? key
         end
         implicit_author = doc_attrs['author']
-        implicit_authorinitials = doc_attrs['authorinitials']
         implicit_authors = doc_attrs['authors']
+        implicit_author_attrs = implicit_author_metadata.keys.each_with_object({}) {|key, accum| accum[key] = doc_attrs[key] }
       end
       implicit_author_metadata['authorcount'] = authorcount
 
@@ -1946,7 +1943,6 @@ class Parser
     if (doc_attrs.key? 'author') && (author_line = doc_attrs['author']) != implicit_author
       # do not allow multiple, process as names only
       author_metadata = process_authors author_line, true, false
-      author_metadata.delete 'authorinitials' if doc_attrs['authorinitials'] != implicit_authorinitials
     elsif (doc_attrs.key? 'authors') && (author_line = doc_attrs['authors']) != implicit_authors
       # allow multiple, process as names only
       author_metadata = process_authors author_line, true
@@ -1988,12 +1984,30 @@ class Parser
         doc_attrs['authorcount'] = 0
       end
     else
-      doc_attrs.update author_metadata
+      doc_attrs.update (author_metadata = remove_overridden_author_attributes author_metadata, doc_attrs, implicit_author_attrs.to_h)
       # special case
       doc_attrs['email'] = doc_attrs['email_1'] if !(doc_attrs.key? 'email') && (doc_attrs.key? 'email_1')
     end
 
     implicit_author_metadata.merge rev_metadata.to_h, author_metadata.to_h if retrieve
+  end
+
+  # Internal: Remove computed author attributes that have been set explicitly from the author metadata
+  #
+  # When the author information is defined using an attribute (author, authors, or author_<n>), any of
+  # the computed attributes (firstname, middlename, lastname, and authorinitials, as well as their indexed
+  # variants) that have been set explicitly take precedence over the computed value.
+  #
+  # author_metadata       - The Hash of author metadata computed from the attribute value
+  # doc_attrs             - The Hash of document attributes
+  # implicit_author_attrs - The Hash of author attributes assigned from the implicit author line (default: {})
+  #
+  # Returns the author metadata Hash without the computed attributes that have been set explicitly
+  def self.remove_overridden_author_attributes author_metadata, doc_attrs, implicit_author_attrs = {}
+    author_metadata.reject do |key, _|
+      (key.start_with? 'firstname', 'middlename', 'lastname', 'authorinitials') &&
+        (doc_attrs.key? key) && doc_attrs[key] != implicit_author_attrs[key]
+    end
   end
 
   # Internal: Parse the author line into a Hash of author metadata
