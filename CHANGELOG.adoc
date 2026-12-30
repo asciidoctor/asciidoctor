@@ -98,6 +98,7 @@ Improvements::
   * Raise ArgumentError if `:to_dir` is specified and the output filename cannot be derived because docname is unset (#4928)
   * Reset content model of custom block back to default if value is nil; assume content model is :skip if nil on config
   * Helpers.basename returns empty string if final path segment is self or parent directory reference (#4945)
+  * Limit maximum block depth enforced by compliance setting `Asciidoctor::Compliance.maximum_block_depth` (#4932)
 
 Bug Fixes::
 
