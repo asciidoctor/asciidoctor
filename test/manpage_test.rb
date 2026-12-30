@@ -47,6 +47,15 @@ context 'Manpage' do
       assert_includes output.lines, %(command, alt_command \\- does stuff\n)
     end
 
+    test 'should restrict mannames to basename' do
+      input = SAMPLE_MANPAGE_HEADER.sub(/^command - /, '../command, ./alt_command, .. - ')
+      doc = document_from_string input, backend: :manpage, standalone: true
+      assert_equal 'command', doc.attributes['docname']
+      assert_equal 'command', doc.attributes['manname']
+      assert_equal ['command', 'alt_command', ''], doc.attributes['mannames']
+      assert_includes doc.convert.lines, %(command, alt_command,  \\- does stuff\n)
+    end
+
     test 'should replace invalid characters in mantitle in info comment' do
       input = <<~'EOS'
       = foo\--<bar> (1)
@@ -63,6 +72,57 @@ context 'Manpage' do
       doc = Asciidoctor.load input, backend: :manpage, standalone: true
       output = doc.convert
       assert_includes output, %(Title: foo--bar\n)
+    end
+
+    test 'should restrict manvolnum to basename' do
+      input = <<~'EOS'
+      = command (/../../info1)
+      Author Name
+      :doctype: manpage
+
+      == NAME
+
+      command - does stuff
+      EOS
+
+      doc = Asciidoctor.load input, backend: :manpage, standalone: true
+      assert_equal 'info1', doc.attributes['manvolnum']
+      output = doc.convert
+      assert_includes output, '.TH "COMMAND" "info1"'
+    end
+
+    test 'should use 1 as manvolnum if value is invalid' do
+      input = <<~'EOS'
+      = command (..)
+      Author Name
+      :doctype: manpage
+
+      == NAME
+
+      command - does stuff
+      EOS
+
+      doc = Asciidoctor.load input, backend: :manpage, standalone: true
+      assert_equal '1', doc.attributes['manvolnum']
+      output = doc.convert
+      assert_includes output, '.TH "COMMAND" "1"'
+    end
+
+    test 'should use 1 as manvolnum if trimmed value is empty' do
+      input = <<~'EOS'
+      = command ( )
+      Author Name
+      :doctype: manpage
+
+      == NAME
+
+      command - does stuff
+      EOS
+
+      doc = Asciidoctor.load input, backend: :manpage, standalone: true
+      assert_equal '1', doc.attributes['manvolnum']
+      output = doc.convert
+      assert_includes output, '.TH "COMMAND" "1"'
     end
 
     test 'should substitute attributes in manname and manpurpose in NAME section' do
