@@ -81,7 +81,7 @@ module Asciidoctor
   #
   #   "{asciidoctor-version}" >= "0.1.0"
   #
-  EvalExpressionRx = /^(#{CC_ANY}+?) *([=!><]=|[><]) *(#{CC_ANY}+)$/
+  EvalExpressionRx = /^((["'])#{CC_ANY}+?\2|#{CC_ANY}+?) *([=!><]=|[><]) *(#{CC_ANY}+)$/
 
   # Matches an include preprocessor directive.
   #
