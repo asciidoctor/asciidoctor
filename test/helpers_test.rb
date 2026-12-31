@@ -50,12 +50,14 @@ context 'Helpers' do
 
     test 'basename should drop extname if requested' do
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.adoc', true)
-      assert_equal 'main', (Asciidoctor::Helpers.basename 'main.', true)
+      assert_equal 'main.', (Asciidoctor::Helpers.basename 'main.', true)
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.adoc', '.adoc')
       assert_equal '', (Asciidoctor::Helpers.basename '.', true)
       assert_equal '', (Asciidoctor::Helpers.basename '..', true)
       assert_equal '', (Asciidoctor::Helpers.basename 'main/.', true)
       assert_equal '', (Asciidoctor::Helpers.basename 'main/..', true)
+      assert_equal '', (Asciidoctor::Helpers.basename '..png', true)
+      assert_equal '', (Asciidoctor::Helpers.basename '...png', true)
     end
 
     test 'extname? should return whether path contains an extname' do
@@ -63,7 +65,7 @@ context 'Helpers' do
       assert Asciidoctor::Helpers.extname? 'path/to/document.adoc'
       refute Asciidoctor::Helpers.extname? 'basename'
       refute Asciidoctor::Helpers.extname? 'include.d/basename'
-      assert Asciidoctor::Helpers.extname? 'path.'
+      refute Asciidoctor::Helpers.extname? 'path.'
       refute Asciidoctor::Helpers.extname? '.'
       refute Asciidoctor::Helpers.extname? '/.'
       refute Asciidoctor::Helpers.extname? '..'
@@ -75,7 +77,7 @@ context 'Helpers' do
       assert_equal '.adoc', (Asciidoctor::Helpers.extname 'path/to/document.adoc')
       assert_equal '', (Asciidoctor::Helpers.extname 'basename')
       assert_equal '', (Asciidoctor::Helpers.extname 'include.d/basename')
-      assert_equal '.', (Asciidoctor::Helpers.extname 'path.')
+      assert_equal '', (Asciidoctor::Helpers.extname 'path.')
       assert_equal '', (Asciidoctor::Helpers.extname '.')
       assert_equal '', (Asciidoctor::Helpers.extname '..')
       assert_equal '', (Asciidoctor::Helpers.extname 'path/.')

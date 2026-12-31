@@ -229,15 +229,14 @@ module Helpers
   # Returns the String filename with leading directories removed and, if specified, the extension removed
   def basename filename, drop_ext = nil
     result = ::File.basename filename
-    return '' if result == '..' || result == '.'
     if drop_ext
       if drop_ext == true
-        (idx = result.rindex '.') && (result = result.slice 0, idx)
+        (idx = result.rindex '.') && idx + 1 != result.length && (result = result.slice 0, idx)
       elsif drop_ext != ''
         result = result.chomp drop_ext
       end
     end
-    result
+    result == '..' || result == '.' ? '' : result
   end
 
   # Public: Returns whether this path has a file extension.
@@ -247,7 +246,7 @@ module Helpers
   # Returns true if the path has a file extension, false otherwise
   def extname? path
     return false unless (idx = path.rindex '.')
-    return false if (path.index '/', idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..'))
+    return false if (idx += 1) == path.length || (path.index '/', idx)
     true
   end
 
@@ -263,7 +262,7 @@ module Helpers
   if ::File::ALT_SEPARATOR
     def extname path, fallback = ''
       if (idx = path.rindex '.')
-        if (path.index '/', idx + 1) || (path.index (alt_sep = ::File::ALT_SEPARATOR), idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..', alt_sep + '.', alt_sep + '..'))
+        if (idx += 1) == path.length || (path.index '/', idx) || (path.index ::File::ALT_SEPARATOR, idx)
           fallback
         else
           result
@@ -275,10 +274,10 @@ module Helpers
   else
     def extname path, fallback = ''
       if (idx = path.rindex '.')
-        if (path.index '/', idx + 1) || ((path.end_with? '.') && (('/' + path).end_with? '/.', '/..'))
+        if (idx += 1) == path.length || (path.index '/', idx)
           fallback
         else
-          path.slice idx, path.length
+          path.slice idx - 1, path.length
         end
       else
         fallback

@@ -99,6 +99,7 @@ Improvements::
   * Reset content model of custom block back to default if value is nil; assume content model is :skip if nil on config
   * Helpers.basename returns empty string if final path segment is self or parent directory reference (#4945)
   * Use tagged paragraphs for description lists in manpage output and emit a separate tag for each term (#4613)
+  * Limit maximum block depth enforced by compliance setting `Asciidoctor::Compliance.maximum_block_depth` (#4932)
 
 Bug Fixes::
 
@@ -121,6 +122,7 @@ Bug Fixes::
   * Fix lineno of blocks in dlist item preceded by blank lines when sourcemap is enabled (#4913)
   * Handle nested font styles in manpage output; use `\fR` to reset font (#4875)
   * Escape double quote characters in quoted text in manpage output (#4938)
+  * Enforce that value of parsed `manvolnum` attribute is a basename (#4944)
 
 == 2.0.26 (2025-10-24) - @mojavelinux
 

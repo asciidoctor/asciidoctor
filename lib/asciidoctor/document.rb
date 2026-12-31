@@ -242,6 +242,9 @@ class Document < AbstractBlock
   # Public: Get the activated Extensions::Registry associated with this document.
   attr_reader :extensions
 
+  # Internal: Tracks the depth of next_block calls to limit block nesting.
+  attr_accessor :next_block_depth
+
   # Public: Initialize a {Document} object.
   #
   # data    - The AsciiDoc source data as a String or String Array. (default: nil)
@@ -283,6 +286,7 @@ class Document < AbstractBlock
       @converter = parent_doc.converter
       @extensions = parent_doc.extensions
       @syntax_highlighter = parent_doc.syntax_highlighter
+      @next_block_depth = parent_doc.next_block_depth
     else
       @catalog = {
         ids: {}, # deprecated; kept for backwards compatibility with converters
@@ -334,6 +338,7 @@ class Document < AbstractBlock
       initialize_extensions = (defined? ::Asciidoctor::Extensions) ? true : options[:extensions] && ::Asciidoctor::Extensions
       @extensions = nil
       options[:standalone] = options[:header_footer] if (options.key? :header_footer) && !(options.key? :standalone)
+      @next_block_depth = 0
     end
 
     @parsed = @reftexts = @header = @header_attributes = nil
