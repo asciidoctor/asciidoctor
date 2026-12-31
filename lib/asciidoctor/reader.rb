@@ -776,7 +776,7 @@ class PreprocessorReader < Reader
     elsif RUBY_ENGINE_OPAL
       dir = ::File.dirname (file = file.to_s)
     else
-      dir = (dir = ::File.dirname file.path) == '' ? '/' : dir
+      dir = ::File.dirname file.path
       file = file.to_s
     end
     Cursor.new file, dir, path, lineno
