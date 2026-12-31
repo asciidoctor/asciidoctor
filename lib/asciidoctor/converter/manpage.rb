@@ -655,11 +655,12 @@ r lw(\n(.lu*75u/100u).'
     end
   end
 
-  def self.write_alternate_pages mannames, manvolnum, target
+  def self.write_alternate_pages mannames, manvolnum, target, manvoldir = nil
     return unless mannames && mannames.size > 1
     mannames.shift
     manvolext = %(.#{manvolnum})
     dir, basename = ::File.split target
+    basename = [manvoldir == 'auto' ? %(man#{manvolnum}) : manvoldir, basename].join '/' if manvoldir
     mannames.each do |manname|
       ::File.write ::File.join(dir, %(#{manname}#{manvolext})), %(.so #{basename}), mode: FILE_WRITE_MODE
     end
