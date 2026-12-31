@@ -679,17 +679,18 @@ module Asciidoctor
   #
   EscapedSpaceRx = /\\([ \t\n])/
 
-  # Matches an image target defined using a base64-encoded data URI
+  # Matches an image target defined using a data URI (base64-encoded, or URL-encoded for SVG)
   #
   # Examples
   #
   #   data:image/png;base64
   #   data:image/gif;base64,R0lGODlhAQABAIAAAAUEBAAAACwAAAAAAQABAAACAkQBADs=
+  #   data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%2F%3E
   #
   if RUBY_ENGINE == 'opal'
-    ImageDataUriRx = %r(^data:image/(?:png|jpe?g|gif|bmp|tiff|svg\+xml|webp);base64,)
+    ImageDataUriRx = %r(^data:image/(?:(?:png|jpe?g|gif|bmp|tiff|webp);base64|svg\+xml(?:;base64)?),)
   else
-    ImageDataUriRx = %r(\Adata:image/(?:png|jpe?g|gif|bmp|tiff|svg\+xml|webp);base64,)
+    ImageDataUriRx = %r(\Adata:image/(?:(?:png|jpe?g|gif|bmp|tiff|webp);base64|svg\+xml(?:;base64)?),)
   end
 
   # Detects if text is a possible candidate for the replacements substitution.
