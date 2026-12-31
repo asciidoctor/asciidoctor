@@ -1120,6 +1120,75 @@ context 'Tables' do
       assert_css 'table > tbody > tr:nth-child(3) > td:not([colspan])', output, 3
     end
 
+    test 'should use column of cell position when preceding cell in row spans columns' do
+      input = <<~'EOS'
+      [cols="<,^,>"]
+      |===
+      |A 2+|B
+      2+|C |D
+      |===
+      EOS
+      output = convert_string_to_embedded input
+      assert_css 'table > tbody > tr:nth-child(1) > td:nth-child(1).halign-left', output, 1
+      assert_css 'table > tbody > tr:nth-child(1) > td:nth-child(2).halign-center[colspan="2"]', output, 1
+      assert_css 'table > tbody > tr:nth-child(2) > td:nth-child(1).halign-left[colspan="2"]', output, 1
+      assert_css 'table > tbody > tr:nth-child(2) > td:nth-child(2).halign-right', output, 1
+    end
+
+    test 'should use column of cell position when cell from previous row spans rows' do
+      input = <<~'EOS'
+      [cols="^,<,>"]
+      |===
+      |Name |Class |Grades
+
+      .3+|Richard
+      |Programming |16
+      |Digital Systems |18
+      |Electrical Circuits |15
+
+      |A .2+|B |C
+      |D |E
+      |===
+      EOS
+      output = convert_string_to_embedded input
+      (1..3).each do |rownum|
+        assert_css %(table > tbody > tr:nth-child(#{rownum}) > td:nth-last-child(2).halign-left), output, 1
+        assert_css %(table > tbody > tr:nth-child(#{rownum}) > td:nth-last-child(1).halign-right), output, 1
+      end
+      assert_css 'table > tbody > tr:nth-child(5) > td:nth-child(1).halign-center', output, 1
+      assert_css 'table > tbody > tr:nth-child(5) > td:nth-child(2).halign-right', output, 1
+    end
+
+    test 'should use column of cell position for colname when cell from previous row spans rows' do
+      input = <<~'EOS'
+      [cols=3*]
+      |===
+      .2+|A |B |C
+      2+|D
+      |===
+      EOS
+      output = convert_string_to_embedded input, backend: 'docbook'
+      assert_xpath '(//row)[2]/entry', output, 1
+      assert_xpath '(//row)[2]/entry[@namest="col_2"][@nameend="col_3"]', output, 1
+    end
+
+    test 'should drop cell if all columns in row are occupied by cells from previous row that span rows' do
+      input = <<~'EOS'
+      [cols=2*]
+      |===
+      .2+|A .2+|B
+      |c
+      |a |b
+      |===
+      EOS
+      using_memory_logger do |logger|
+        output = convert_string_to_embedded input
+        assert_css 'table > tbody > tr', output, 2
+        assert_xpath '/table/tbody/tr[2]/td[1]/p[text()="a"]', output, 1
+        assert_message logger, :ERROR, '<stdin>: line 4: dropping cell because it exceeds specified number of columns', Hash
+      end
+    end
+
     test 'supports repeating cells' do
       input = <<~'EOS'
       |===
