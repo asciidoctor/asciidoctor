@@ -1198,14 +1198,69 @@ context 'Document' do
       doc = document_from_string input, standalone: false
       assert_equal 'Doc Writer', (doc.attr 'author')
       assert_equal 'Doc Writer', (doc.attr 'author_1')
-      # FIXME this should be supported, but isn't yet
-      #assert_equal 'DOC', (doc.attr 'authorinitials')
-      assert_equal 'DW', (doc.attr 'authorinitials')
+      assert_equal 'DOC', (doc.attr 'authorinitials')
       assert_equal 'Other Author', (doc.attr 'author_2')
       assert_equal 2, (doc.attr 'authorcount')
       output = doc.convert
-      #assert_xpath '//p[text()="Writer, Doc (DOC)"]', output, 1
-      assert_xpath '//p[text()="Writer, Doc (DW)"]', output, 1
+      assert_xpath '//p[text()="Writer, Doc (DOC)"]', output, 1
+    end
+
+    test 'should honor overrides of computed author attributes when author is defined by attribute' do
+      input = <<~'EOS'
+      = Document Title
+      :author: Daniel Allen
+      :firstname: Dan
+      :authorinitials: DJA
+
+      {lastname}, {firstname} ({authorinitials})
+      EOS
+
+      doc = document_from_string input, standalone: false
+      assert_equal 'Daniel Allen', (doc.attr 'author')
+      assert_equal 'Dan', (doc.attr 'firstname')
+      assert_equal 'Allen', (doc.attr 'lastname')
+      assert_equal 'DJA', (doc.attr 'authorinitials')
+      output = doc.convert
+      assert_xpath '//p[text()="Allen, Dan (DJA)"]', output, 1
+    end
+
+    test 'should honor overrides of computed author attributes when author is defined by attribute and doctitle is absent' do
+      input = <<~'EOS'
+      :author: Daniel Allen
+      :firstname: Dan
+      :lastname: Allen-Smith
+
+      {lastname}, {firstname} ({authorinitials})
+      EOS
+
+      doc = document_from_string input, standalone: false
+      assert_equal 'Dan', (doc.attr 'firstname')
+      assert_equal 'Allen-Smith', (doc.attr 'lastname')
+      assert_equal 'DA', (doc.attr 'authorinitials')
+      output = doc.convert
+      assert_xpath '//p[text()="Allen-Smith, Dan (DA)"]', output, 1
+    end
+
+    test 'should honor overrides of indexed computed author attributes when authors are defined by attribute' do
+      input = <<~'EOS'
+      = Document Title
+      :authors: Sarah White; Daniel Allen
+      :firstname_2: Dan
+      :authorinitials_2: DJA
+
+      {lastname_2}, {firstname_2} ({authorinitials_2})
+      EOS
+
+      doc = document_from_string input, standalone: false
+      assert_equal 'Sarah White, Daniel Allen', (doc.attr 'authors')
+      assert_equal 'Sarah', (doc.attr 'firstname_1')
+      assert_equal 'SW', (doc.attr 'authorinitials_1')
+      assert_equal 'Daniel Allen', (doc.attr 'author_2')
+      assert_equal 'Dan', (doc.attr 'firstname_2')
+      assert_equal 'Allen', (doc.attr 'lastname_2')
+      assert_equal 'DJA', (doc.attr 'authorinitials_2')
+      output = doc.convert
+      assert_xpath '//p[text()="Allen, Dan (DJA)"]', output, 1
     end
 
     test 'should set authorcount to 0 if document has no header' do
