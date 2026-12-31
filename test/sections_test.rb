@@ -59,6 +59,22 @@ context 'Sections' do
       assert_equal '_section_1_1_1', sec.id
     end
 
+    test 'synthetic id does not drop id prefix if only character' do
+      sec = block_from_string '== |'
+      assert_equal '_', sec.id
+    end
+
+    test 'duplicate synthetic id that is only id prefix is automatically enumerated' do
+      doc = document_from_string <<~'EOS'
+      == |
+
+      == @
+      EOS
+      assert_equal 2, doc.blocks.size
+      assert_equal '_', doc.blocks[0].id
+      assert_equal '__2', doc.blocks[1].id
+    end
+
     test 'synthetic id prefix can be customized' do
       sec = block_from_string(":idprefix: id_\n\n== Section One")
       assert_equal 'id_section_one', sec.id

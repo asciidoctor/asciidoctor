@@ -211,9 +211,13 @@ class Section < AbstractBlock
     else
       # replace space with separator and remove repeating and trailing separator characters
       gen_id = gen_id.tr_s sep_sub, sep
-      gen_id = gen_id.chop if gen_id.end_with? sep
-      # ensure id doesn't begin with idseparator if idprefix is empty (assuming idseparator is not empty)
-      gen_id = gen_id.slice 1, gen_id.length if pre.empty? && (gen_id.start_with? sep)
+      if pre.empty?
+        gen_id = gen_id.chop if gen_id.end_with? sep
+        # ensure id doesn't begin with idseparator if idprefix is empty (assuming idseparator is not empty)
+        gen_id = gen_id.slice 1, gen_id.length if gen_id.start_with? sep
+      elsif gen_id != pre && (gen_id.end_with? sep)
+        gen_id = gen_id.chop
+      end
     end
     if document.catalog[:refs].key? gen_id
       ids = document.catalog[:refs]
