@@ -199,14 +199,14 @@ class Section < AbstractBlock
     attrs = document.attributes
     pre = attrs['idprefix'] || '_'
     if (sep = attrs['idseparator'])
-      if sep.length == 1 || (!(no_sep = sep.empty?) && (sep = attrs['idseparator'] = sep.chr))
+      if sep.length == 1 || (!(empty_sep = sep.empty?) && (sep = attrs['idseparator'] = sep.chr))
         sep_sub = sep == '-' || sep == '.' ? ' .-' : %( #{sep}.-)
       end
     else
       sep, sep_sub = '_', ' _.-'
     end
     gen_id = %(#{pre}#{title.downcase.gsub InvalidSectionIdCharsRx, ''})
-    if no_sep
+    if empty_sep
       gen_id = gen_id.delete ' '
     else
       # replace space with separator and remove repeating and trailing separator characters
