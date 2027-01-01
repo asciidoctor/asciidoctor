@@ -323,7 +323,7 @@ class AbstractNode
   def image_format uri
     if !(format = attr 'format').nil_or_empty?
       format == 'jpg' ? 'jpeg' : format
-    elsif (uri.start_with? 'data:') && (ImageDataUriRx.match? uri) && (format = uri.slice 11, ((uri.index ';') - 11))
+    elsif (uri.start_with? 'data:') && (ImageDataUriRx.match? uri) && (format = uri.slice 11, (uri.index(/[;,]/) - 11))
       format == 'svg+xml' ? 'svg' : format
     elsif (ext = Helpers.extname uri, nil)
       ext == '.svg' || ((ext.start_with? '.svg') && ((q = ext[4]) == '?' || q == '#')) ? 'svg' : (ext.slice 1, ext.length)

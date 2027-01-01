@@ -1320,7 +1320,13 @@ Your browser does not support the video tag.
     if resolved
       if (target.start_with? 'data:') && (ImageDataUriRx.match? target)
         begin
-          svg = ((target.slice (target.index ',') + 1, target.length).unpack1 'm').force_encoding UTF_8
+          header, data = target.split ',', 2
+          if header.end_with? ';base64'
+            svg = (data.unpack1 'm').force_encoding UTF_8
+          else
+            data = data.gsub '+', '%2B' if data.include? '+'
+            svg = ::URI.decode_www_form_component data
+          end
           svg = svg.valid_encoding? ? svg.rstrip : nil
         rescue
           svg = nil

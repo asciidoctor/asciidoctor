@@ -863,6 +863,16 @@ context 'Substitutions' do
       assert_match(/<svg\s[^>]*width="100">/, para.sub_macros(para.source).gsub(/>\s+</, '><'))
     end
 
+    test 'an image macro with a URL-encoded inline SVG data URI should be converted to an svg element' do
+      svg_source = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+      data_uri = %(data:image/svg+xml,#{Asciidoctor::Helpers.encode_uri_component svg_source})
+      para = block_from_string %(image:#{data_uri}[Circle,100,opts=inline]), safe: Asciidoctor::SafeMode::SERVER
+      result = para.sub_macros para.source
+      assert_match(/<svg\s[^>]*width="100"[^>]*>/, result)
+      assert_includes result, '<circle r="1"/>'
+      refute_includes result, '<img'
+    end
+
     test 'an image macro with an SVG image should not use an object element when safe mode is secure' do
       para = block_from_string 'image:tiger.svg[Tiger,opts=interactive]', attributes: { 'imagesdir' => 'images' }
       assert_equal '<span class="image"><img src="images/tiger.svg" alt="Tiger"></span>', para.sub_macros(para.source).gsub(/>\s+</, '><')

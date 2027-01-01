@@ -2813,6 +2813,82 @@ This is just an open block.
       assert_equal 'svg', (image_block.image_format image_target)
     end
 
+    test 'converts to inline SVG image when target is a URL-encoded data URI' do
+      svg_source = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+      data_uri = %(data:image/svg+xml,#{Asciidoctor::Helpers.encode_uri_component svg_source})
+      input = %(image::#{data_uri}[Circle,100,opts=inline])
+      output = convert_string_to_embedded input, safe: :safe
+      assert_empty @logger
+      assert_match(/<svg\s[^>]*width="100"[^>]*>/, output)
+      assert_includes output, '<circle r="1"/>'
+      refute_includes output, '<img'
+    end
+
+    test 'decodes UTF-8 characters and preserves literal plus when target is a URL-encoded SVG data URI' do
+      svg_source = '<svg xmlns="http://www.w3.org/2000/svg"><text>Café + 1</text></svg>'
+      data_uri = %(data:image/svg+xml,#{(Asciidoctor::Helpers.encode_uri_component svg_source).gsub '%2B', '+'})
+      input = %(image::#{data_uri}[Circle,100,opts=inline])
+      output = convert_string_to_embedded input, safe: :safe
+      assert_empty @logger
+      assert_includes output, '<svg '
+      assert_includes output, '<text>Café + 1</text>'
+      refute_includes output, '<span class="alt">'
+    end
+
+    test 'converts to alt text when SVG image is an invalid URL-encoded data URI' do
+      target = 'data:image/svg+xml,%zz'
+      input = %(image::#{target}[svg,opts=inline])
+      output = convert_string_to_embedded input, safe: :safe
+      assert_message @logger, :WARN, %(could not decode contents of SVG data URI: #{target})
+      refute_includes output, '<svg'
+      assert_includes output, '<span class="alt">svg</span>'
+    end
+
+    test 'converts to alt text when URL-encoded SVG data URI contains invalid UTF-8 bytes' do
+      target = 'data:image/svg+xml,%FF'
+      input = %(image::#{target}[svg,opts=inline])
+      output = convert_string_to_embedded input, safe: :safe
+      assert_message @logger, :WARN, %(could not decode contents of SVG data URI: #{target})
+      refute_includes output, '<svg'
+      assert_includes output, '<span class="alt">svg</span>'
+    end
+
+    test 'converts to interactive SVG object when target is a URL-encoded data URI' do
+      svg_source = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+      data_uri = %(data:image/svg+xml,#{Asciidoctor::Helpers.encode_uri_component svg_source})
+      input = %(image::#{data_uri}[Circle,opts=interactive])
+      output = convert_string_to_embedded input, safe: :safe
+      assert_empty @logger
+      assert_xpath %(/*[@class="imageblock"]//object[@type="image/svg+xml"][@data="#{data_uri}"]/span[@class="alt"][text()="Circle"]), output, 1
+    end
+
+    test 'infers SVG format from a URL-encoded data URI media type without an explicit format attribute' do
+      svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+      data_uri = %(data:image/svg+xml,#{Asciidoctor::Helpers.encode_uri_component svg})
+      doc = document_from_string %(image::#{data_uri}[Circle,opts=inline]), safe: :safe
+      image_block = doc.blocks[0]
+      image_target = image_block.attr 'target'
+      assert_equal 'svg', (image_block.image_format image_target)
+    end
+
+    test 'passes through URL-encoded SVG data URI when data-uri and allow-uri-read are set' do
+      svg_source = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+      data_uri = %(data:image/svg+xml,#{Asciidoctor::Helpers.encode_uri_component svg_source})
+      input = %(image::#{data_uri}[Circle])
+      output = convert_string_to_embedded input, safe: :safe, attributes: { 'data-uri' => '', 'allow-uri-read' => '' }
+      assert_empty @logger
+      assert_xpath %(//img[@src="#{data_uri}"][@alt="Circle"]), output, 1
+    end
+
+    test 'does not recognize URL-encoded SVG data URI with media type parameter' do
+      svg = '<svg xmlns="http://www.w3.org/2000/svg"><circle r="1"/></svg>'
+      data_uri = %(data:image/svg+xml;charset=utf-8,#{Asciidoctor::Helpers.encode_uri_component svg})
+      doc = document_from_string %(image::#{data_uri}[Circle,opts=inline]), safe: :safe
+      image_block = doc.blocks[0]
+      image_target = image_block.attr 'target'
+      refute_equal 'svg', (image_block.image_format image_target)
+    end
+
     test 'converts to inline SVG image when remote SVG is not served as image/svg+xml and data-uri is set' do
       output = using_test_webserver mimetypes: { '.svg' => 'text/plain' } do |base_url|
         input = %(image::#{base_url}/fixtures/circle.svg[circle,opts=inline])
