@@ -25,6 +25,7 @@ class Converter::DocBook5Converter < Converter::Base
 
   MANPAGE_SECTION_TAGS = { 'section' => 'refsection', 'synopsis' => 'refsynopsisdiv' }
   TABLE_PI_NAMES = %w(dbhtml dbfo dblatex)
+  XREF_STYLES = { 'full' => 'select: label quotedtitle', 'short' => 'select: label', 'basic' => 'select: title' }
 
   CopyrightRx = /^(#{CC_ANY}+?)(?: ((?:\d{4}-)?\d{4}))?$/
   ImageMacroRx = /^image::?(\S|\S#{CC_ANY}*?\S)\[(#{CC_ANY}+)?\]$/
@@ -534,7 +535,13 @@ class Converter::DocBook5Converter < Converter::Base
         # NOTE the xref tag in DocBook does not support explicit link text, so the link tag must be used instead
         # The section at http://www.sagehill.net/docbookxsl/CrossRefs.html#IdrefLinks gives an explanation for this choice
         # "link - a cross reference where you supply the text of the reference as the content of the link element."
-        (text = node.text) ? %(<link linkend="#{linkend}">#{text}</link>) : %(<xref linkend="#{linkend}"/>)
+        if (text = node.text)
+          %(<link linkend="#{linkend}">#{text}</link>)
+        elsif (style = XREF_STYLES[node.attr 'xrefstyle', nil, true]) && !node.document.catalog[:refs][linkend]&.reftext?
+          %(<xref linkend="#{linkend}" xrefstyle="#{style}"/>)
+        else
+          %(<xref linkend="#{linkend}"/>)
+        end
       end
     when :link
       %(<link xl:href="#{node.target}">#{node.text}</link>)

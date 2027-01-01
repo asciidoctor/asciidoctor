@@ -1145,6 +1145,23 @@ context 'Links' do
     assert_include '<a href="#">[^top]</a>', output
   end
 
+  test 'should preserve the xrefstyle of an internal xref in DocBook output' do
+    input = <<~'EOS'
+    :xrefstyle: full
+
+    [#install]
+    == Installation
+
+    See <<install>>, xref:#install[xrefstyle=short], and xref:#install[xrefstyle=basic].
+    See also <<install,manual steps>>.
+    EOS
+    output = convert_string_to_embedded input, backend: :docbook
+    assert_include '<xref linkend="install" xrefstyle="select: label quotedtitle"/>', output
+    assert_include '<xref linkend="install" xrefstyle="select: label"/>', output
+    assert_include '<xref linkend="install" xrefstyle="select: title"/>', output
+    assert_include '<link linkend="install">manual steps</link>', output
+  end
+
   test 'should use document id as linkend for self xref in DocBook backend' do
     input = <<~'EOS'
     [#docid]
