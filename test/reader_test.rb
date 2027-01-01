@@ -2767,6 +2767,20 @@ class ReaderTest < Minitest::Test
         assert_equal 'Asciidoctor it is!', (lines * Asciidoctor::LF)
       end
 
+      test 'ifeval comparing double-quoted string does not find operator inside string' do
+        input = <<~'EOS'
+        ifeval::["a<" == "a<"]
+        The same indeed.
+        endif::[]
+        EOS
+
+        doc = Asciidoctor::Document.new input
+        reader = doc.reader
+        lines = []
+        lines << reader.read_line while reader.has_more_lines?
+        assert_equal 'The same indeed.', (lines * Asciidoctor::LF)
+      end
+
       test 'ifeval comparing single-quoted attribute to matching string includes content' do
         input = <<~'EOS'
         ifeval::['{gem}' == 'asciidoctor']
@@ -2793,6 +2807,20 @@ class ReaderTest < Minitest::Test
         lines = []
         lines << reader.read_line while reader.has_more_lines?
         assert_equal '', (lines * Asciidoctor::LF)
+      end
+
+      test 'ifeval comparing single-quoted string does not find operator inside string' do
+        input = <<~'EOS'
+        ifeval::['a>' == 'a>']
+        The same indeed.
+        endif::[]
+        EOS
+
+        doc = Asciidoctor::Document.new input
+        reader = doc.reader
+        lines = []
+        lines << reader.read_line while reader.has_more_lines?
+        assert_equal 'The same indeed.', (lines * Asciidoctor::LF)
       end
 
       test 'ifeval comparing double-quoted attribute to single quoted string includes content' do
