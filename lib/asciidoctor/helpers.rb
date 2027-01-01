@@ -227,7 +227,7 @@ module Helpers
   #
   # Returns the String filename with leading directories removed and, if specified, the extension removed
   def basename filename, drop_ext = nil
-    result = ::File.basename filename
+    result = ::File.basename %(#{filename}/)
     if drop_ext
       if drop_ext == true
         (idx = result.rindex '.') && idx + 1 != result.length && (result = result.slice 0, idx)
