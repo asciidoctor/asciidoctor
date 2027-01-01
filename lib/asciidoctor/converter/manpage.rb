@@ -194,29 +194,43 @@ r lw(\n(.lu*75u/100u).'
     result << %(.sp
 .B #{manify node.title}
 .br) if node.title?
-    counter = 0
-    node.items.each do |terms, dd|
-      counter += 1
-      case node.style
-      when 'qanda'
-        result << %(.sp
-#{counter}. #{manify terms.map {|dt| dt.text }.join ' '}
-.RS 4)
+    qanda = node.style == 'qanda'
+    # Scope the hanging indent so it doesn't carry over to the next block.
+    result << '.RS 0' unless qanda
+    node.items.each_with_index do |(terms, dd), idx|
+      labels = terms.map {|dt| dt.text }
+      # TP and TQ consume a single input line. A link can expand to a separate URL or MTO request.
+      tagged = !qanda && (labels.none? {|label| label.include? LF })
+      if tagged
+        labels.each_with_index do |label, i|
+          result << (i == 0 ? '.TP' : '.TQ')
+          tag = manify label, whitespace: :normalize
+          result << (tag.empty? ? '\&' : tag)
+        end
       else
-        result << %(.sp
-#{manify terms.map {|dt| dt.text }.join(', '), whitespace: :normalize}
-.RS 4)
+        result << '.sp'
+        result << (qanda ? %(#{idx + 1}. #{manify labels.join ' '}) : (manify labels.join(', '), whitespace: :normalize))
+        result << '.RS 4'
       end
-      if dd
-        result << (manify dd.text, whitespace: :normalize) if (has_text = dd.text?)
-        if dd.blocks?
+      text = dd && dd.text? ? (manify dd.text, whitespace: :normalize) : ''
+      result << text unless text.empty?
+      if dd && dd.blocks?
+        if tagged && (dd.blocks.all? {|block| block.context == :paragraph })
+          dd.blocks.each_with_index do |para, i|
+            result << '.IP' unless i == 0 && text.empty?
+            result << (para.convert.delete_prefix %(.sp\n))
+          end
+        else
+          # Nest compound content at the description margin, including any child lists.
+          result << '.RS' if tagged
           dd_content = dd.content
-          dd_content = dd_content.slice 4, dd_content.length if !has_text && (dd_content.start_with? %(.sp\n))
-          result << dd_content
+          result << (text.empty? ? (dd_content.delete_prefix %(.sp\n)) : dd_content)
+          result << '.RE' if tagged
         end
       end
-      result << '.RE'
+      result << '.RE' unless tagged
     end
+    result << '.RE' unless qanda
     result.join LF
   end
 
