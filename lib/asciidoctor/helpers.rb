@@ -265,7 +265,7 @@ module Helpers
         if (idx += 1) == path.length || (path.index '/', idx) || (path.index ::File::ALT_SEPARATOR, idx)
           fallback
         else
-          result
+          path.slice idx - 1, path.length
         end
       else
         fallback
