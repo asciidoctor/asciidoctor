@@ -658,6 +658,74 @@ context 'Invoker' do
     end
   end
 
+  test 'should prefix path in man alias file with manvoldir if set to auto' do
+    outdir = fixturedir
+    outfile_1 = File.join outdir, 'eve.1'
+    outfile_2 = File.join outdir, 'islifeform.1'
+    input = <<~'EOS'
+    = eve(1)
+    Andrew Stanton
+    v1.0.0
+    :doctype: manpage
+    :manmanual: EVE
+    :mansource: EVE
+
+    == NAME
+
+    eve, islifeform - analyzes an image to determine if it's a picture of a life form
+
+    == SYNOPSIS
+
+    *eve* ['OPTION']... 'FILE'...
+    EOS
+
+    begin
+      invoke_cli(%W(-b manpage -a manvoldir=auto -o #{outfile_1}), '-') { input }
+      assert_path_exists outfile_1
+      outfile_1_contents = File.read outfile_1, mode: Asciidoctor::FILE_READ_MODE
+      assert_includes outfile_1_contents, 'eve, islifeform'
+      assert_path_exists outfile_2
+      assert_equal '.so man1/eve.1', (File.read outfile_2, mode: Asciidoctor::FILE_READ_MODE).chomp
+    ensure
+      FileUtils.rm_f outfile_1
+      FileUtils.rm_f outfile_2
+    end
+  end
+
+  test 'should prefix path in man alias file with manvoldir if specified' do
+    outdir = fixturedir
+    outfile_1 = File.join outdir, 'eve.1'
+    outfile_2 = File.join outdir, 'islifeform.1'
+    input = <<~'EOS'
+    = eve(1)
+    Andrew Stanton
+    v1.0.0
+    :doctype: manpage
+    :manmanual: EVE
+    :mansource: EVE
+
+    == NAME
+
+    eve, islifeform - analyzes an image to determine if it's a picture of a life form
+
+    == SYNOPSIS
+
+    *eve* ['OPTION']... 'FILE'...
+    EOS
+
+    begin
+      invoke_cli(%W(-b manpage -a manvoldir=man1x -o #{outfile_1}), '-') { input }
+      assert_path_exists outfile_1
+      outfile_1_contents = File.read outfile_1, mode: Asciidoctor::FILE_READ_MODE
+      assert_includes outfile_1_contents, 'eve, islifeform'
+      assert_path_exists outfile_2
+      assert_equal '.so man1x/eve.1', (File.read outfile_2, mode: Asciidoctor::FILE_READ_MODE).chomp
+    ensure
+      FileUtils.rm_f outfile_1
+      FileUtils.rm_f outfile_2
+    end
+  end
+
   test 'should output a trailing newline to stdout' do
     invoker = nil
     output = nil
