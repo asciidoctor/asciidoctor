@@ -1276,6 +1276,53 @@ context 'Tables' do
       end
     end
 
+    test 'should take colspan into account when applying column style to cell' do
+      input = <<~'EOS'
+      [cols=1;s;m;e]
+      |===
+      |A1 |B1 |C1 |D1
+      2+|A2 |C2 |D2
+      |A3 2+|B3 |D3
+      |===
+      EOS
+      output = convert_string_to_embedded input
+      assert_css 'table', output, 1
+      assert_css 'table tr', output, 3
+      assert_css 'table tr:nth-child(1) td:nth-child(1) > p', output, 1
+      assert_css 'table tr:nth-child(1) td:nth-child(2) strong', output, 1
+      assert_css 'table tr:nth-child(1) td:nth-child(3) code', output, 1
+      assert_css 'table tr:nth-child(1) td:nth-child(4) em', output, 1
+      assert_css 'table tr:nth-child(2) td:nth-child(1)[colspan=2] > p', output, 1
+      assert_css 'table tr:nth-child(2) td:nth-child(2) code', output, 1
+      assert_css 'table tr:nth-child(2) td:nth-child(3) em', output, 1
+      assert_css 'table tr:nth-child(3) td:nth-child(1) > p', output, 1
+      assert_css 'table tr:nth-child(3) td:nth-child(2)[colspan=2] strong', output, 1
+      assert_css 'table tr:nth-child(3) td:nth-child(3) em', output, 1
+    end
+
+    test 'should take colspan into account when applying alignment to cell' do
+      input = <<~'EOS'
+      [cols=1;^1;>1]
+      |===
+      |Col 1 |Col 2 |Col 3
+
+      |Left
+      |Center
+      |Right
+
+      |Left
+      2+|Center
+
+      2+|Left
+      |Right
+      |===
+      EOS
+      output = convert_string_to_embedded input
+      assert_css 'table', output, 1
+      assert_css 'table tbody tr', output, 3
+      assert_css 'table tbody tr:nth-child(3) td.halign-right:nth-child(2)', output, 1
+    end
+
     test 'should drop incomplete row at end of table and log an error' do
       input = <<~'EOS'
       [cols=2*]

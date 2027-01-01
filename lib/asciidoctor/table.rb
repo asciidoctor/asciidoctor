@@ -667,7 +667,7 @@ class Table::ParserContext
           end
         end
       else
-        column = @table.columns[@current_row.size]
+        column = @table.columns[@column_visits]
       end
 
       cell = Table::Cell.new column, cell_text, cellspec, cursor: (cursor_before_mark = @reader.cursor_before_mark)
