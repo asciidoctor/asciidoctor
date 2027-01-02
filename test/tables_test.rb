@@ -1323,6 +1323,53 @@ context 'Tables' do
       assert_css 'table tbody tr:nth-child(3) td.halign-right:nth-child(2)', output, 1
     end
 
+    test 'should take rowspan into account when applying column style to cell' do
+      input = <<~'EOS'
+      [cols=1;1s;1m]
+      |===
+      .2+|A1 |B1 |C1
+      |B2 |C2
+      |===
+      EOS
+      output = convert_string_to_embedded input
+      assert_css 'table', output, 1
+      assert_css 'table tr', output, 2
+      assert_css 'table tr:nth-child(1) td:nth-child(1)[rowspan=2] > p', output, 1
+      assert_css 'table tr:nth-child(1) td:nth-child(2) strong', output, 1
+      assert_css 'table tr:nth-child(1) td:nth-child(3) code', output, 1
+      assert_css 'table tr:nth-child(2) td:nth-child(1) strong', output, 1
+      assert_css 'table tr:nth-child(2) td:nth-child(2) code', output, 1
+    end
+
+    test 'should take rowspan into account when applying column alignment to cell' do
+      input = <<~'EOS'
+      [cols=1;<;^;>]
+      |===
+      |A1 |B1 .3+|C1 |D1
+      .2+|A2 |B2 |D2
+      |B3 |D3
+      |===
+      EOS
+      output = convert_string_to_embedded input
+      assert_css 'table', output, 1
+      assert_css 'table tbody tr', output, 3
+      assert_css 'table tbody tr:nth-child(3) td.halign-left:nth-child(1)', output, 1
+      assert_css 'table tbody tr:nth-child(3) td.halign-right:nth-child(2)', output, 1
+    end
+
+    test 'should use column of cell position for colname when cell from previous row spans rows' do
+      input = <<~'EOS'
+      [cols=3*]
+      |===
+      .2+|A |B |C
+      2+|D
+      |===
+      EOS
+      output = convert_string_to_embedded input, backend: 'docbook'
+      assert_xpath '(//row)[2]/entry', output, 1
+      assert_xpath '(//row)[2]/entry[@namest="col_2"][@nameend="col_3"]', output, 1
+    end
+
     test 'should drop incomplete row at end of table and log an error' do
       input = <<~'EOS'
       [cols=2*]
