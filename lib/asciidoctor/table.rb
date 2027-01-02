@@ -497,7 +497,8 @@ class Table::ParserContext
     @buffer = ''
     @cellspecs = []
     @cell_open = false
-    @active_rowspans = [0]
+    # each entry (once set) is a sorted list of occupied column indexes for that row
+    @active_rowspans = []
     @column_visits = 0
     @current_row = []
     @linenum = -1
@@ -657,6 +658,13 @@ class Table::ParserContext
     end
 
     1.upto repeat do |i|
+      column_index = @column_visits
+      if (occupied_column_indexes = @active_rowspans[0])
+        occupied_column_indexes.each do |occupied_column_index|
+          break if occupied_column_index > column_index
+          column_index += 1
+        end
+      end
       # TODO make column resolving an operation
       if @colcount == -1
         @table.columns << (column = Table::Column.new @table, @table.columns.size + i - 1)
@@ -667,14 +675,12 @@ class Table::ParserContext
           end
         end
       else
-        column = @table.columns[@column_visits]
+        column = @table.columns[column_index]
       end
 
       cell = Table::Cell.new column, cell_text, cellspec, cursor: (cursor_before_mark = @reader.cursor_before_mark)
       @reader.mark
-      unless !cell.rowspan || cell.rowspan == 1
-        activate_rowspan(cell.rowspan, (cell.colspan || 1))
-      end
+      activate_rowspan cell.rowspan, (cell.colspan || 1), column_index if (cell.rowspan || 1) != 1
       @column_visits += (cell.colspan || 1)
       @current_row << cell
       if (row_status = end_of_row?) > -1 && (@colcount != -1 || @linenum > 0 || (eol && i == repeat))
@@ -710,7 +716,6 @@ class Table::ParserContext
     @column_visits = 0
     @current_row = []
     @active_rowspans.shift
-    @active_rowspans[0] ||= 0
     nil
   end
 
@@ -718,8 +723,15 @@ class Table::ParserContext
   # determining the effective number of cells in the current row.
   #
   # returns nothing
-  def activate_rowspan rowspan, colspan
-    1.upto(rowspan - 1) {|i| @active_rowspans[i] = (@active_rowspans[i] || 0) + colspan }
+  def activate_rowspan rowspan, colspan, column_index
+    column_indexes = colspan == 1 ? [column_index] : (column_index...(column_index + colspan)).to_a
+    1.upto rowspan - 1 do |i|
+      if (entry = @active_rowspans[i])
+        (entry.concat column_indexes).sort!
+      else
+        @active_rowspans[i] = column_indexes.drop 0
+      end
+    end
     nil
   end
 
@@ -733,7 +745,11 @@ class Table::ParserContext
   # Internal: Calculate the effective column visits, which consists of the number of
   # cells plus any active rowspans.
   def effective_column_visits
-    @column_visits + @active_rowspans[0]
+    if (occupied_column_indexes = @active_rowspans[0])
+      @column_visits + occupied_column_indexes.size
+    else
+      @column_visits
+    end
   end
 
   # Internal: Advance to the next line (which may come after the parser begins processing

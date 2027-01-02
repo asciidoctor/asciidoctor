@@ -126,6 +126,7 @@ Bug Fixes::
   * Do not drop id prefix if only character in generated ID (#4877)
   * Don't match operator inside quoted string (lhs) of ifeval expression (#4955)
   * Account for colspan on preceding cells when applying colspec to cell (#4500)
+  * Account for rowspan on preceding cells when applying colspec to cell (#989)
 
 == 2.0.26 (2025-10-24) - @mojavelinux
 
