@@ -47,6 +47,15 @@ context 'Manpage' do
       assert_includes output.lines, %(command, alt_command \\- does stuff\n)
     end
 
+    test 'should restrict mannames to basename' do
+      input = SAMPLE_MANPAGE_HEADER.sub(/^command - /, '../command, ./alt_command, .. - ')
+      doc = document_from_string input, backend: :manpage, standalone: true
+      assert_equal 'command', doc.attributes['docname']
+      assert_equal 'command', doc.attributes['manname']
+      assert_equal ['command', 'alt_command', ''], doc.attributes['mannames']
+      assert_includes doc.convert.lines, %(command, alt_command,  \\- does stuff\n)
+    end
+
     test 'should replace invalid characters in mantitle in info comment' do
       input = <<~'EOS'
       = foo\--<bar> (1)
@@ -63,6 +72,57 @@ context 'Manpage' do
       doc = Asciidoctor.load input, backend: :manpage, standalone: true
       output = doc.convert
       assert_includes output, %(Title: foo--bar\n)
+    end
+
+    test 'should restrict manvolnum to basename' do
+      input = <<~'EOS'
+      = command (/../../info1)
+      Author Name
+      :doctype: manpage
+
+      == NAME
+
+      command - does stuff
+      EOS
+
+      doc = Asciidoctor.load input, backend: :manpage, standalone: true
+      assert_equal 'info1', doc.attributes['manvolnum']
+      output = doc.convert
+      assert_includes output, '.TH "COMMAND" "info1"'
+    end
+
+    test 'should use 1 as manvolnum if value is invalid' do
+      input = <<~'EOS'
+      = command (..)
+      Author Name
+      :doctype: manpage
+
+      == NAME
+
+      command - does stuff
+      EOS
+
+      doc = Asciidoctor.load input, backend: :manpage, standalone: true
+      assert_equal '1', doc.attributes['manvolnum']
+      output = doc.convert
+      assert_includes output, '.TH "COMMAND" "1"'
+    end
+
+    test 'should use 1 as manvolnum if trimmed value is empty' do
+      input = <<~'EOS'
+      = command ( )
+      Author Name
+      :doctype: manpage
+
+      == NAME
+
+      command - does stuff
+      EOS
+
+      doc = Asciidoctor.load input, backend: :manpage, standalone: true
+      assert_equal '1', doc.attributes['manvolnum']
+      output = doc.convert
+      assert_includes output, '.TH "COMMAND" "1"'
     end
 
     test 'should substitute attributes in manname and manpurpose in NAME section' do
@@ -201,6 +261,29 @@ context 'Manpage' do
       assert_match %r/^\.SH "B \[A\]"$/, output
     end
 
+    test 'should escape double quotes in titles, header fields, and text' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER.sub 'Command Manual', 'The "Command" Manual'}
+
+      ."Quoted" text in paragraph title
+      Say "hello".
+
+      .Admonition title with "quoted" text
+      NOTE: Text.
+
+      == "Special" options
+
+      [discrete]
+      == Really "special" stuff
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage, standalone: true
+      assert_includes output, '"Command 1.2.3" "The \(dqCommand\(dq Manual"'
+      assert_includes output, '.B "Quoted" text in paragraph title'
+      assert_includes output, 'Say "hello".'
+      assert_includes output, '.SH "\(dqSPECIAL\(dq OPTIONS'
+      assert_includes output, '.SS "Really \(dqspecial\(dq stuff"'
+    end
+
     test 'should define default linkstyle' do
       input = SAMPLE_MANPAGE_HEADER
       output = Asciidoctor.convert input, backend: :manpage, standalone: true
@@ -227,6 +310,78 @@ context 'Manpage' do
       EOS
       output = Asciidoctor.convert input, backend: :manpage, standalone: true
       assert_includes output.lines, %(.  LINKSTYLE cyan R < >\n)
+    end
+  end
+
+  context 'Text formatting' do
+    test 'should restore font after nested font' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      *bold _italic **bold** italic_ bold* **bold**__italic__ after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\fBbold \f(BIitalic bold italic\fB bold\fR \fBbold\fIitalic\fR after', output.lines.last.chomp
+    end
+
+    test 'should restore font after nested monospaced text' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      *bold `mono` bold* after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\fBbold \f(CBmono\fB bold\fR after', output.lines.last.chomp
+    end
+
+    test 'should not apply redundant nested font' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      *bold **more bold** bold* after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\fBbold more bold bold\fR after', output.lines.last.chomp
+    end
+
+    test 'should restore outer font between sibling nested spans' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      `mono *bold* and _italic_ mono` after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\f(CRmono \f(CBbold\f(CR and \f(CIitalic\f(CR mono\fR after', output.lines.last.chomp
+    end
+
+    test 'should support bold italic monospace font' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      `*_bold italic mono_*` after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\f[CBI]bold italic mono\fR after', output.lines.last.chomp
+    end
+
+    test 'should ensure font is closed if interleaved' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      **bold __italic** more italic__ after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\\fBbold \\f(BIitalic\\fI more italic\\fR after', output.lines.last.chomp
+    end
+
+    test 'should ensure font is closed if no closing tag is found' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      pass:[</\e\\fB><\e\\fI>italic] *bold* after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\\fIitalic \\f(BIbold\\fI after\\fR', output.lines.last.chomp
     end
   end
 
@@ -545,7 +700,7 @@ context 'Manpage' do
       == "`Main`" _<Options>_
       EOS
       output = Asciidoctor.convert input, backend: :manpage
-      assert_includes output, '.SH "\(lqMAIN\(rq \fI<OPTIONS>\fP"'
+      assert_includes output, '.SH "\(lqMAIN\(rq \fI<OPTIONS>\fR"'
     end
 
     test 'should not uppercase monospace span in section titles' do
@@ -557,7 +712,7 @@ context 'Manpage' do
       == `show` option
       EOS
       output = Asciidoctor.convert input, backend: :manpage
-      assert_includes output, '.SH "\f(CRshow\fP OPTION"'
+      assert_includes output, '.SH "\f(CRshow\fR OPTION"'
     end
   end
 
@@ -577,7 +732,7 @@ context 'Manpage' do
       "`hello`" '`goodbye`' *strong* _weak_ `even`
       EOS
       output = Asciidoctor.convert input, backend: :manpage
-      assert_equal '\(lqhello\(rq \(oqgoodbye\(cq \fBstrong\fP \fIweak\fP \f(CReven\fP', output.lines.last.chomp
+      assert_equal '\(lqhello\(rq \(oqgoodbye\(cq \fBstrong\fR \fIweak\fR \f(CReven\fR', output.lines.last.chomp
     end
 
     test 'should preserve literal backslashes in content' do
@@ -749,11 +904,31 @@ context 'Manpage' do
       expected = <<~'EOS'.chop
       .sp
       Enter the \c
-      .URL "cat" "\f(CRcat\fP" ""
+      .URL "cat" "\f(CRcat\fR" ""
       command.
       EOS
       output = Asciidoctor.convert input, backend: :manpage
       assert_equal expected, output.lines[-4..-1].join
+    end
+
+    test 'should flatten nested fonts in link text' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      link:example.com[`mono _italic_ mono`] after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_includes output, '.URL "example.com" "\f(CRmono \f(CIitalic\f(CR mono\fR" ""'
+    end
+
+    test 'should not escape double quotes around arguments of URL macro' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+
+      See https://example.org[the "example" site].
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_includes output, %[See \\c\n.URL "https://example.org" "the \\(dqexample\\(dq site" "."]
     end
   end
 
@@ -1027,7 +1202,7 @@ context 'Manpage' do
       .SH "SYNOPSIS"
       .sp
       .nf
-      \fIcommand\fP [\fIOPTION\fP].\|.\|. \fIFILE\fP.\|.\|.
+      \fIcommand\fR [\fIOPTION\fR].\|.\|. \fIFILE\fR.\|.\|.
       .fi
       .br
       .SH "DESCRIPTION"
@@ -1053,7 +1228,7 @@ context 'Manpage' do
       .TS
       tab(:);
       r lw(\n(.lu*75u/100u).
-      \fB(1)\fP\h'-2n':T{
+      \fB(1)\fR\h'-2n':T{
       Installs the asciidoctor gem from RubyGems.org
       T}
       .TE
@@ -1101,7 +1276,7 @@ context 'Manpage' do
       expected_coda = <<~'EOS'.chop
       .SH "UI MACROS"
       .sp
-      \fB[\0Save\0]\fP
+      \fB[\0Save\0]\fR
       EOS
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
@@ -1118,7 +1293,7 @@ context 'Manpage' do
       expected_coda = <<~'EOS'.chop
       .SH "UI MACROS"
       .sp
-      \f(CREnter\fP
+      \f(CREnter\fR
       EOS
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
@@ -1135,7 +1310,7 @@ context 'Manpage' do
       expected_coda = <<~'EOS'.chop
       .SH "UI MACROS"
       .sp
-      \f(CRCtrl\0+\0s\fP
+      \f(CRCtrl\0+\0s\fR
       EOS
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
@@ -1152,7 +1327,7 @@ context 'Manpage' do
       expected_coda = <<~'EOS'.chop
       .SH "UI MACROS"
       .sp
-      \fIFile\fP
+      \fIFile\fR
       EOS
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
@@ -1169,7 +1344,7 @@ context 'Manpage' do
       expected_coda = <<~'EOS'.chop
       .SH "UI MACROS"
       .sp
-      \fIFile\0\(fc\0New Tab\fP
+      \fIFile\0\(fc\0New Tab\fR
       EOS
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
@@ -1186,7 +1361,7 @@ context 'Manpage' do
       expected_coda = <<~'EOS'.chop
       .SH "UI MACROS"
       .sp
-      \fIView\fP\0\(fc\0\fIZoom\fP\0\(fc\0\fIZoom In\fP
+      \fIView\fR\0\(fc\0\fIZoom\fR\0\(fc\0\fIZoom In\fR
       EOS
       output = Asciidoctor.convert input, backend: :manpage, attributes: { 'experimental' => '' }
       assert output.end_with? expected_coda
@@ -1203,7 +1378,29 @@ context 'Manpage' do
       doc = document_from_string input, backend: :manpage, attributes: { 'experimental' => '' }
       para = (doc.find_by context: :paragraph)[0]
       menu = Asciidoctor::Inline.new para, :menu, nil, attributes: { 'menu' => 'File' }
-      assert_equal %(<\e\\fI>File</\e\\fP>), menu.convert
+      assert_equal %(<\e\\fI>File</\e\\fI>), menu.convert
+    end
+
+    test 'should restore font around a UI macro' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+      :experimental:
+
+      _press btn:[OK] now_ after
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\fIpress \f(BI[\0OK\0]\fI now\fR after', output.lines.last.chomp
+    end
+
+    test 'should restore font around a UI macro with like text formatting' do
+      input = <<~EOS.chop
+      #{SAMPLE_MANPAGE_HEADER}
+      :experimental:
+
+      `kbd:[T]` or *`kbd:[T]`*
+      EOS
+      output = Asciidoctor.convert input, backend: :manpage
+      assert_equal '\f(CRT\fR or \f(CBT\fR', output.lines.last.chomp
     end
   end
 

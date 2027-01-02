@@ -690,8 +690,33 @@ context 'Substitutions' do
       assert_equal '<a href="mailto:doc.writer@asciidoc.org?subject=Pull%20request&amp;body=Please%20accept%20my%20pull%20request">doc.writer@asciidoc.org</a>', para.sub_macros(para.source)
     end
 
+    test 'a mailto macro must have a subject in order to have a body' do
+      para = block_from_string 'mailto:doc.writer@asciidoc.org[Doc Writer,,Please accept my pull request]'
+      assert_equal '<a href="mailto:doc.writer@asciidoc.org">Doc Writer</a>', (para.sub_macros para.source)
+    end
+
+    test 'a mailto macro must have a non-empty subject in order to have a body' do
+      para = block_from_string 'mailto:doc.writer@asciidoc.org[Doc Writer,"",Please accept my pull request]'
+      assert_equal '<a href="mailto:doc.writer@asciidoc.org">Doc Writer</a>', (para.sub_macros para.source)
+    end
+
+    test 'a mailto macro with subject but no body should only add subject to link' do
+      para = block_from_string 'mailto:doc.writer@asciidoc.org[Doc Writer,Pull request,]'
+      assert_equal '<a href="mailto:doc.writer@asciidoc.org?subject=Pull%20request">Doc Writer</a>', para.sub_macros(para.source)
+    end
+
+    test 'a mailto macro must have a non-empty body to have a body' do
+      para = block_from_string 'mailto:doc.writer@asciidoc.org[Doc Writer,Pull request,""]'
+      assert_equal '<a href="mailto:doc.writer@asciidoc.org?subject=Pull%20request">Doc Writer</a>', para.sub_macros(para.source)
+    end
+
+    test 'a mailto macro with no subject or body should not add query string' do
+      para = block_from_string 'mailto:doc.writer@asciidoc.org[Doc Writer,,]'
+      assert_equal '<a href="mailto:doc.writer@asciidoc.org">Doc Writer</a>', (para.sub_macros para.source)
+    end
+
     test 'a mailto macro supports id and role attributes' do
-      para = block_from_string 'mailto:doc.writer@asciidoc.org[,id=contact,role=icon]'
+      para = block_from_string 'mailto:doc.writer@asciidoc.org[,id=contact,role=icon,]'
       assert_equal '<a href="mailto:doc.writer@asciidoc.org" id="contact" class="icon">doc.writer@asciidoc.org</a>', para.sub_macros(para.source)
     end
 

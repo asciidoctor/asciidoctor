@@ -1601,8 +1601,9 @@ context 'API' do
       sample_input_path = fixture_path 'sample.adoc'
       sample_output_path = fixture_path 'result.html'
       begin
-        Asciidoctor.convert_file sample_input_path, to_file: sample_output_path
+        doc = Asciidoctor.convert_file sample_input_path, to_file: sample_output_path, safe: :safe
         assert_path_exists sample_output_path
+        assert_equal sample_output_path, (doc.attr 'outfile')
         output = File.read sample_output_path, mode: Asciidoctor::FILE_READ_MODE
         refute_empty output
         assert_xpath '/html', output, 1

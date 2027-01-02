@@ -65,6 +65,7 @@ Compliance::
   * Include keywords in info element of DocBook output (#4866)
   * Enforce that `compat-mode` is a header only attribute (#4898)
   * Always open conditional region for `ifeval` directive; ignore target and log info message; exclude guarded lines and log warning if expression is malformed (#4923) (*@jssrom*)
+  * Restrict value of manname to a basename; prevent alternate manpage writes outside of docdir (#4943)
 
 Improvements::
 
@@ -96,6 +97,9 @@ Improvements::
   * Don't include enclosure for TOC level in HTML output if level has no entries (#4908)
   * Add `parent_cell` attr reader to `Document` class; assign property on Document for AsciiDoc table cell (#4380)
   * Raise ArgumentError if `:to_dir` is specified and the output filename cannot be derived because docname is unset (#4928)
+  * Reset content model of custom block back to default if value is nil; assume content model is :skip if nil on config
+  * Helpers.basename returns empty string if final path segment is self or parent directory reference (#4945)
+  * Limit maximum block depth enforced by compliance setting `Asciidoctor::Compliance.maximum_block_depth` (#4932)
 
 Bug Fixes::
 
@@ -116,6 +120,13 @@ Bug Fixes::
   * Use the numeric value as the safe mode name when the safe level has no name, instead of setting the `safe-mode-` attribute (#4929)
   * Allow extensions to omit the `submenus` attribute on inline menu node (#4930) (@akzarma)
   * Fix lineno of blocks in dlist item preceded by blank lines when sourcemap is enabled (#4913)
+  * Handle nested font styles in manpage output; use `\fR` to reset font (#4875)
+  * Escape double quote characters in quoted text in manpage output (#4938)
+  * Enforce that value of parsed `manvolnum` attribute is a basename (#4944)
+  * Don't crash if subject or body of mailto macro is empty (#4948) (*@conorbronsdon*)
+  * Do not drop id prefix if only character in generated ID (#4877)
+  * Don't match operator inside quoted string (lhs) of ifeval expression (#4955)
+  * Account for colspan on preceding cells when applying colspec to cell (#4500)
 
 == 2.0.26 (2025-10-24) - @mojavelinux
 

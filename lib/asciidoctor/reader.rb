@@ -776,7 +776,7 @@ class PreprocessorReader < Reader
     elsif RUBY_ENGINE_OPAL
       dir = ::File.dirname (file = file.to_s)
     else
-      dir = (dir = ::File.dirname file.path) == '' ? '/' : dir
+      dir = ::File.dirname file.path
       file = file.to_s
     end
     Cursor.new file, dir, path, lineno
@@ -953,8 +953,8 @@ class PreprocessorReader < Reader
           # NOTE assignments must happen before call to resolve_expr_val for compatibility with Opal
           lhs = $1
           # regex enforces a restricted set of math-related operations (==, !=, <=, >=, <, >)
-          op = $2
-          rhs = $3
+          op = $3
+          rhs = $4
           skip = ((resolve_expr_val lhs).send op, (resolve_expr_val rhs)) ? false : true rescue true
         else
           logger.warn message_with_context %(malformed preprocessor directive - #{text && !text.strip.empty? ? 'invalid expression' : 'missing expression'}: ifeval::#{target}[#{text}]), source_location: cursor

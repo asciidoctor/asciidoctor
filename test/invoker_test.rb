@@ -619,6 +619,7 @@ context 'Invoker' do
     outdir = fixturedir
     outfile_1 = File.join outdir, 'eve.1'
     outfile_2 = File.join outdir, 'islifeform.1'
+    outfile_3 = File.join outdir, 'signoflife.1'
     input = <<~'EOS'
     = eve(1)
     Andrew Stanton
@@ -629,21 +630,31 @@ context 'Invoker' do
 
     == NAME
 
-    eve, islifeform - analyzes an image to determine if it's a picture of a life form
+    ../eve, islifeform, ../../../../tmp/signoflife - analyzes an image to determine if it's a picture of a life form
 
     == SYNOPSIS
 
     *eve* ['OPTION']... 'FILE'...
+
+    == ANALYSIS
+
+    docname: {docname}
     EOS
 
     begin
       invoke_cli(%W(-b manpage -o #{outfile_1}), '-') { input }
       assert_path_exists outfile_1
+      outfile_1_contents = File.read outfile_1, mode: Asciidoctor::FILE_READ_MODE
+      assert_includes outfile_1_contents, 'eve, islifeform, signoflife'
+      assert_includes outfile_1_contents, 'docname: eve'
       assert_path_exists outfile_2
       assert_equal '.so eve.1', (File.read outfile_2, mode: Asciidoctor::FILE_READ_MODE).chomp
+      assert_path_exists outfile_3
+      assert_equal '.so eve.1', (File.read outfile_3, mode: Asciidoctor::FILE_READ_MODE).chomp
     ensure
       FileUtils.rm_f outfile_1
       FileUtils.rm_f outfile_2
+      FileUtils.rm_f outfile_3
     end
   end
 

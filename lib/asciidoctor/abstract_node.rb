@@ -293,9 +293,19 @@ class AbstractNode
     if attr? 'icon'
       icon = attr 'icon'
       # QUESTION should we be adding the extension if the icon is an absolute URI?
-      icon = %(#{icon}.#{@document.attr 'icontype', 'png'}) unless Helpers.extname? icon
+      unless Helpers.extname? icon
+        if (icontype = @document.attr 'icontype')
+          icontype = Helpers.basename icontype if %r(/|\\).match? icontype
+          icon = %(#{icon}.#{icontype})
+        else
+          icon = %(#{icon}.png)
+        end
+      end
+    elsif (icontype = @document.attr 'icontype')
+      icontype = Helpers.basename icontype if %r(/|\\).match? icontype
+      icon = %(#{name}.#{icontype})
     else
-      icon = %(#{name}.#{@document.attr 'icontype', 'png'})
+      icon = %(#{name}.png)
     end
     image_uri icon, 'iconsdir'
   end

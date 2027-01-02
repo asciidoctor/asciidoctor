@@ -205,6 +205,9 @@ module Helpers
 
   # Public: Retrieves the basename of the filename, optionally removing the extension, if present
   #
+  # The basename is always a child filename, which may or may not be a child directory. It cannot be
+  # a parent or self reference.
+  #
   # filename - The String file name to process.
   # drop_ext - A Boolean flag indicating whether to drop the extension
   #            or an explicit String extension to drop (default: nil).
@@ -217,13 +220,23 @@ module Helpers
   #   Helpers.basename 'images/tiger.png', '.png'
   #   # => "tiger"
   #
+  #   Helpers.basename '.png', '.png'
+  #   # => ""
+  #
+  #   Helpers.basename 'dir/..'
+  #   # => ""
+  #
   # Returns the String filename with leading directories removed and, if specified, the extension removed
   def basename filename, drop_ext = nil
+    result = ::File.basename %(#{filename}/)
     if drop_ext
-      ::File.basename filename, (drop_ext == true ? (extname filename) : drop_ext)
-    else
-      ::File.basename filename
+      if drop_ext == true
+        (idx = result.rindex '.') && idx + 1 != result.length && (result = result.slice 0, idx)
+      elsif drop_ext != ''
+        result = result.chomp drop_ext
+      end
     end
+    result == '..' || result == '.' ? '' : result
   end
 
   # Public: Returns whether this path has a file extension.
@@ -232,7 +245,9 @@ module Helpers
   #
   # Returns true if the path has a file extension, false otherwise
   def extname? path
-    (idx = path.rindex '.') && (idx + 1) < path.length && !(path.index '/', idx + 1)
+    return false unless (idx = path.rindex '.')
+    return false if (idx += 1) == path.length || (path.index '/', idx)
+    true
   end
 
   # Public: Retrieves the file extension of the specified path. The file extension is the portion of the path in the
@@ -246,16 +261,24 @@ module Helpers
   # Returns the String file extension (with the leading dot included) or the fallback value if the path has no file extension.
   if ::File::ALT_SEPARATOR
     def extname path, fallback = ''
-      if (idx = path.rindex '.') && (idx + 1) < (len = path.length)
-        (path.index '/', idx + 1) || (path.index ::File::ALT_SEPARATOR, idx + 1) ? fallback : (path.slice idx, len)
+      if (idx = path.rindex '.')
+        if (idx += 1) == path.length || (path.index '/', idx) || (path.index ::File::ALT_SEPARATOR, idx)
+          fallback
+        else
+          path.slice idx - 1, path.length
+        end
       else
         fallback
       end
     end
   else
     def extname path, fallback = ''
-      if (idx = path.rindex '.') && (idx + 1) < (len = path.length)
-        (path.index '/', idx + 1) ? fallback : (path.slice idx, len)
+      if (idx = path.rindex '.')
+        if (idx += 1) == path.length || (path.index '/', idx)
+          fallback
+        else
+          path.slice idx - 1, path.length
+        end
       else
         fallback
       end

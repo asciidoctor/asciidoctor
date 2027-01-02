@@ -42,20 +42,34 @@ context 'Helpers' do
     test 'basename should return last file segment' do
       assert_equal 'main.adoc', (Asciidoctor::Helpers.basename 'main.adoc')
       assert_equal 'main.adoc', (Asciidoctor::Helpers.basename 'docs/main.adoc')
+      assert_equal '', (Asciidoctor::Helpers.basename '.')
+      assert_equal '', (Asciidoctor::Helpers.basename '..')
+      assert_equal '', (Asciidoctor::Helpers.basename 'docs/.')
+      assert_equal '', (Asciidoctor::Helpers.basename 'docs/..')
     end
 
     test 'basename should drop extname if requested' do
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.adoc', true)
       assert_equal 'main.', (Asciidoctor::Helpers.basename 'main.', true)
       assert_equal 'main', (Asciidoctor::Helpers.basename 'main.adoc', '.adoc')
+      assert_equal '', (Asciidoctor::Helpers.basename '.', true)
+      assert_equal '', (Asciidoctor::Helpers.basename '..', true)
+      assert_equal '', (Asciidoctor::Helpers.basename 'main/.', true)
+      assert_equal '', (Asciidoctor::Helpers.basename 'main/..', true)
+      assert_equal '', (Asciidoctor::Helpers.basename '..png', true)
+      assert_equal '', (Asciidoctor::Helpers.basename '...png', true)
     end
 
     test 'extname? should return whether path contains an extname' do
       assert Asciidoctor::Helpers.extname? 'document.adoc'
       assert Asciidoctor::Helpers.extname? 'path/to/document.adoc'
-      assert_nil Asciidoctor::Helpers.extname? 'basename'
+      refute Asciidoctor::Helpers.extname? 'basename'
       refute Asciidoctor::Helpers.extname? 'include.d/basename'
       refute Asciidoctor::Helpers.extname? 'path.'
+      refute Asciidoctor::Helpers.extname? '.'
+      refute Asciidoctor::Helpers.extname? '/.'
+      refute Asciidoctor::Helpers.extname? '..'
+      refute Asciidoctor::Helpers.extname? '/..'
     end
 
     test 'extname should return file extension' do
@@ -64,6 +78,10 @@ context 'Helpers' do
       assert_equal '', (Asciidoctor::Helpers.extname 'basename')
       assert_equal '', (Asciidoctor::Helpers.extname 'include.d/basename')
       assert_equal '', (Asciidoctor::Helpers.extname 'path.')
+      assert_equal '', (Asciidoctor::Helpers.extname '.')
+      assert_equal '', (Asciidoctor::Helpers.extname '..')
+      assert_equal '', (Asciidoctor::Helpers.extname 'path/.')
+      assert_equal '', (Asciidoctor::Helpers.extname 'path/..')
       assert_nil (Asciidoctor::Helpers.extname 'basename', nil)
     end
 

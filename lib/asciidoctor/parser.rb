@@ -28,6 +28,8 @@ class Parser
 
   BlockMatchData = Struct.new :context, :masq, :tip, :terminator
 
+  DelimitedLeafBlocks = [:asciimath, :comment, :fenced_code, :latexmath, :listing, :literal, :pass, :source, :stem, :verse].freeze
+
   # String for matching tab character
   TAB = ?\t
 
@@ -211,7 +213,10 @@ class Parser
   # returns Nothing
   def self.parse_manpage_header reader, document, block_attributes, header_only = false
     if ManpageTitleVolnumRx =~ (doc_attrs = document.attributes)['doctitle']
-      doc_attrs['manvolnum'] = manvolnum = $2
+      if (manvolnum = (Helpers.basename $2).strip).empty?
+        manvolnum = '1'
+      end
+      doc_attrs['manvolnum'] = manvolnum
       doc_attrs['mantitle'] = (((mantitle = $1).include? ATTR_REF_HEAD) ? (document.sub_attributes mantitle) : mantitle).downcase
     else
       logger.error message_with_context 'non-conforming manpage title', source_location: (reader.cursor_at_line 1)
@@ -221,7 +226,7 @@ class Parser
     end
     if (manname = doc_attrs['manname']) && doc_attrs['manpurpose']
       doc_attrs['manname-title'] ||= 'Name'
-      doc_attrs['mannames'] = [manname]
+      doc_attrs['mannames'] = [(manname = Helpers.basename manname)]
       if document.backend == 'manpage'
         doc_attrs['docname'] = manname
         doc_attrs['outfilesuffix'] = %(.#{manvolnum})
@@ -241,9 +246,9 @@ class Parser
               manname = document.sub_attributes manname
             end
             if manname.include? ','
-              manname = (mannames = (manname.split ',').map {|n| n.lstrip })[0]
+              manname = (mannames = (manname.split ',').map {|n| Helpers.basename n.lstrip })[0]
             else
-              mannames = [manname]
+              mannames = [(manname = Helpers.basename manname)]
             end
             if (manpurpose = $2).include? ATTR_REF_HEAD
               manpurpose = document.sub_attributes manpurpose
@@ -513,7 +518,7 @@ class Parser
       text_only = nil
     end
 
-    document = parent.document
+    next_depth = (document = parent.document).next_block_depth += 1
 
     if options.fetch :parse_metadata, true
       # read lines until there are no more metadata lines to read; note that :text_only option impacts parsing rules
@@ -552,6 +557,11 @@ class Parser
         end
       else
         style = attributes['style'] = block_context.to_s
+      end
+      # skip if max block depth is exceeded and its a) a built-in compound block, b) a compound extension block, c) the child of an extension block that evaded the previous level check
+      if next_depth > Compliance.maximum_block_depth &&
+          (block_extension ? (next_depth > Compliance.maximum_block_depth + 1 || block_extension.config[:content_model] == :compound) : !(DelimitedLeafBlocks.include? block_context))
+        block_context = :skip
       end
     end
 
@@ -692,18 +702,30 @@ class Parser
       elsif UnorderedListRx.match? this_line
         reader.unshift_line this_line
         attributes['style'] = style = 'bibliography' if !style && Section === parent && parent.sectname == 'bibliography'
-        block = parse_list reader, :ulist, parent, style
+        if next_depth > Compliance.maximum_block_depth
+          block_context = skip_list reader, :ulist
+        else
+          block = parse_list reader, :ulist, parent, style
+        end
         break
 
       elsif OrderedListRx.match? this_line
         reader.unshift_line this_line
-        block = parse_list reader, :olist, parent, style, start: (attributes.delete 'start')
-        attributes['style'] = block.style if block.style
+        if next_depth > Compliance.maximum_block_depth
+          block_context = skip_list reader, :olist
+        else
+          block = parse_list reader, :olist, parent, style, start: (attributes.delete 'start')
+          attributes['style'] = block.style if block.style
+        end
         break
 
       elsif ((this_line.include? '::') || (this_line.include? ';;')) && DescriptionListRx =~ this_line
         reader.unshift_line this_line
-        block = parse_description_list reader, $~, parent
+        if next_depth > Compliance.maximum_block_depth
+          block_context = skip_list reader, :dlist, $~
+        else
+          block = parse_description_list reader, $~, parent
+        end
         break
 
       elsif (style == 'float' || style == 'discrete') && (Compliance.underline_style_section_titles ?
@@ -899,12 +921,16 @@ class Parser
         block = build_block block_context, :raw, terminator, parent, reader, attributes
       when :comment
         return build_block block_context, :skip, terminator, nil, reader, attributes.clear
+      when :skip
+        logger.error message_with_context %(maximum block depth of #{Compliance.maximum_block_depth} exceeded), source_location: reader.cursor_at_mark
+        delimited_block ? (build_block block_context, :skip, terminator, nil, reader, attributes.clear) : attributes.clear
+        return
       else
         unless block_extensions && (block_extension ||= extensions.registered_for_block? block_context, cloaked_context)
           # this should only happen if there's a misconfiguration
           raise %(Unsupported block type #{block_context} at #{reader.cursor})
         end
-        unless (content_model = (ext_config = block_extension.config)[:content_model]) == :skip
+        unless (content_model = (ext_config = block_extension.config)[:content_model] || :skip) == :skip
           unless (positional_attrs = ext_config[:positional_attrs] || ext_config[:pos_attrs]).nil_or_empty?
             AttributeList.rekey attributes, [nil] + positional_attrs
           end
@@ -954,6 +980,8 @@ class Parser
     end
 
     block
+  ensure
+    document.next_block_depth -= 1 if document
   end
 
   def self.read_paragraph_lines reader, break_at_list, opts = {}
@@ -1395,6 +1423,30 @@ class Parser
     end
 
     dlist ? [[list_term], (list_item.text? || list_item.blocks? ? list_item : nil)] : list_item
+  end
+
+  def self.skip_list reader, list_type, match = nil
+    has_text = true
+    if list_type == :dlist
+      skip_list_item reader, list_type, (sibling_pattern = DescriptionListSiblingRx[match[2]]), has_text
+      has_text = false unless match[3]
+    else
+      sibling_pattern = ListRxMap[list_type]
+    end
+    while reader.has_more_lines? && sibling_pattern =~ reader.peek_line
+      skip_list_item reader, list_type, $1, has_text
+      unless list_type == :dlist
+        reader.skip_blank_lines || break
+      end
+    end
+    :skip
+  end
+
+  def self.skip_list_item reader, list_type, sibling_trait, has_text
+    sibling_trait = resolve_ordered_list_marker sibling_trait if list_type == :olist
+    reader.shift
+    read_lines_for_list_item reader, list_type, sibling_trait, has_text
+    nil
   end
 
   # Internal: Collect the lines belonging to the current list item, navigating

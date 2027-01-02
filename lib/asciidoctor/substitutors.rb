@@ -649,10 +649,12 @@ module Substitutors
               link_text, attrs = extract_attributes_from_text link_text, ''
               link_opts[:id] = attrs['id']
               if attrs.key? 2
-                if attrs.key? 3
-                  target = %(#{target}?subject=#{Helpers.encode_uri_component attrs[2]}&amp;body=#{Helpers.encode_uri_component attrs[3]})
-                else
-                  target = %(#{target}?subject=#{Helpers.encode_uri_component attrs[2]})
+                unless (subject = attrs[2]).nil_or_empty?
+                  if (body = attrs[3]).nil_or_empty?
+                    target = %(#{target}?subject=#{Helpers.encode_uri_component subject})
+                  else
+                    target = %(#{target}?subject=#{Helpers.encode_uri_component subject}&amp;body=#{Helpers.encode_uri_component body})
+                  end
                 end
               end
             end
